@@ -89,6 +89,8 @@ async def test_turn_on_sends_brightness_and_kelvin(
         # This model has no tint range, so the tint fields stay neutral.
         gm=0,
         supports_gm=False,
+        # No curve choice on this model, so the app's linear (ST-11).
+        circle=0,
     )
     assert hass.states.get(ENTITY).state == STATE_ON
 
@@ -186,12 +188,14 @@ async def test_turn_on_with_no_arguments_reuses_last_values(
 
 
 async def test_turn_off(hass: HomeAssistant, setup_entry, mock_commands) -> None:
-    """Turning off sends the power-off command to the right node."""
+    """By default, turning off sends 0 % brightness to the right node, not FE 01."""
     await hass.services.async_call(
         "light", SERVICE_TURN_OFF, {ATTR_ENTITY_ID: ENTITY}, blocking=True
     )
 
-    mock_commands["power_off"].assert_awaited_once_with(dst=2)
+    mock_commands["power_off"].assert_not_awaited()
+    assert mock_commands["set_params"].await_args.kwargs["brightness"] == 0
+    assert mock_commands["set_params"].await_args.kwargs["dst"] == 2
     assert hass.states.get(ENTITY).state == STATE_OFF
 
 

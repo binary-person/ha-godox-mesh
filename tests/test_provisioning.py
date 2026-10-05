@@ -1,5 +1,4 @@
 """Tests for ProvisioningSession state machine."""
-import asyncio
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,8 +24,26 @@ def make_pubkey_pdu(pub_bytes=None):
     return bytes([0x03, 0x03]) + pub_bytes
 
 
-def make_confirmation_pdu():
-    return bytes([0x03, 0x05]) + bytes(16)
+def make_confirmation_pdu(*, valid=True):
+    """The device's Confirmation for the patched exchange below.
+
+    With the ECDH secret patched to zeros, both public keys zero and the
+    device's Random zero, the valid Confirmation is computable here. An invalid
+    one is what a device that does not hold the shared secret would send.
+    """
+    from godox_mesh_bt.crypto import (
+        build_confirmation_inputs,
+        compute_confirmation_salt,
+        compute_confirmation_value,
+    )
+
+    if not valid:
+        return bytes([0x03, 0x05]) + bytes(16)
+    inputs = build_confirmation_inputs(
+        bytes([0]), make_capabilities_pdu()[2:], bytes(5), bytes(64), bytes(64)
+    )
+    value = compute_confirmation_value(bytes(32), compute_confirmation_salt(inputs), bytes(16))
+    return bytes([0x03, 0x05]) + value
 
 
 def make_random_pdu():
@@ -65,8 +82,6 @@ class TestProvisioningSessionRun:
     def _make_session_with_mock_client(self, mock_client, responses):
         """Create a ProvisioningSession that uses a mock client returning given responses."""
         responses_iter = iter(responses)
-        mock_client.receive = AsyncMock(side_effect=lambda timeout=10.0: asyncio.coroutine(lambda: next(responses_iter))())
-
         async def fake_receive(timeout=10.0):
             return next(responses_iter)
 
@@ -159,3 +174,33 @@ class TestProvisioningSessionRun:
             await ps.run()
 
         assert mock_client.send.call_count == 6  # invite, start, pubkey, confirmation, random, data
+
+
+@pytest.mark.asyncio
+async def test_a_device_confirmation_that_does_not_verify_aborts_before_the_keys_are_sent():
+    """Mesh Profile 5.4.2.4: Confirmation Failed (0x04), and no Data PDU."""
+    from godox_mesh_bt.provisioning import ProvisioningSession
+    from godox_mesh_bt.provisioning_pdu import ProvisioningFailed
+
+    mock_client = make_mock_client()
+    mock_client.receive = AsyncMock(
+        side_effect=[
+            make_capabilities_pdu(),
+            make_pubkey_pdu(),
+            make_confirmation_pdu(valid=False),
+            make_random_pdu(),
+            make_complete_pdu(),
+        ]
+    )
+    with patch("godox_mesh_bt.provisioning.ProvisioningClient", return_value=mock_client), \
+         patch("godox_mesh_bt.provisioning.generate_p256_keypair", return_value=(MagicMock(), bytes(64))), \
+         patch("godox_mesh_bt.provisioning.ecdh_shared_secret", return_value=bytes(32)):
+        session = ProvisioningSession(
+            address="AA:BB:CC:DD:EE:FF", net_key=bytes(16), key_index=0, iv_index=0,
+            unicast_address=0x0002,
+        )
+        with pytest.raises(ProvisioningFailed) as failure:
+            await session.run()
+    assert failure.value.error_code == 0x04
+    sent_types = [call.args[0][1] for call in mock_client.send.call_args_list]
+    assert 0x07 not in sent_types  # no Provisioning Data

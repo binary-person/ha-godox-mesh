@@ -104,12 +104,12 @@ async def test_a_failed_command_keeps_a_live_connection(
     """A command that fails while the proxy is still up keeps the connection.
 
     The error is still surfaced, but the connection is not torn down -- a node
-    that did not answer (an off light being polled, most often) must not cost
+    that did not answer (one that could not be reached) must not cost
     the shared proxy, or every poll would re-open it. The next command reuses
     the held connection.
     """
     with patch.object(
-        GodoxController, "power_on", AsyncMock(side_effect=RuntimeError("boom"))
+        GodoxController, "set_params", AsyncMock(side_effect=RuntimeError("boom"))
     ):
         with pytest.raises(HomeAssistantError, match="boom"):
             await _turn_on(hass)
@@ -133,7 +133,7 @@ async def test_a_failed_command_drops_a_broken_connection(
         raise RuntimeError("boom")
 
     with patch.object(
-        GodoxController, "power_on", AsyncMock(side_effect=break_then_raise)
+        GodoxController, "set_params", AsyncMock(side_effect=break_then_raise)
     ):
         with pytest.raises(HomeAssistantError, match="boom"):
             await _turn_on(hass)
@@ -150,12 +150,16 @@ async def test_a_run_of_failures_forces_a_reconnect(
 ) -> None:
     """Repeated failures on a still-'connected' link force a clean reconnect.
 
-    A single failure with the connection still up is tolerated (an off node not
-    answering), but a run of them with nothing succeeding means the connection
+    A single failure with the connection still up is tolerated (a node that
+    cannot be reached not answering), but a run of them with nothing succeeding means the connection
     has most likely wedged silently, so it is dropped and the next command
     reconnects rather than failing forever into a dead link.
     """
+    # Every write fails: a turn-on from off sends FE 00 and then the colour
+    # command, and a success in between would reset the run.
     with patch.object(
+        GodoxController, "set_params", AsyncMock(side_effect=RuntimeError("boom"))
+    ), patch.object(
         GodoxController, "power_on", AsyncMock(side_effect=RuntimeError("boom"))
     ):
         for _ in range(MAX_CONSECUTIVE_FAILURES):
@@ -176,7 +180,7 @@ async def test_one_bad_node_among_healthy_ones_keeps_the_connection(
 ) -> None:
     """A sibling succeeding between failures must reset the run, sparing the link.
 
-    One off light polled among healthy ones must never accumulate enough
+    One unreachable light polled among healthy ones must never accumulate enough
     consecutive failures to force a reconnect -- the healthy traffic resets the
     count each time.
     """
@@ -187,7 +191,7 @@ async def test_one_bad_node_among_healthy_ones_keeps_the_connection(
         if call["n"] % 2 == 1:
             raise RuntimeError("node did not answer")
 
-    with patch.object(GodoxController, "power_on", AsyncMock(side_effect=fail_every_other)):
+    with patch.object(GodoxController, "set_params", AsyncMock(side_effect=fail_every_other)):
         for _ in range(MAX_CONSECUTIVE_FAILURES * 2):
             try:
                 await _turn_on(hass)
@@ -273,3 +277,25 @@ async def test_unload_closes_the_connection(
     await hass.async_block_till_done()
 
     assert not fake_ble[0].is_connected
+
+
+async def test_unanswered_requests_do_not_force_a_reconnect(
+    hass: HomeAssistant, setup_entry, fake_ble
+) -> None:
+    """A reply timeout is a light out of reach, not a wedged connection.
+
+    Version and battery reads of lights that are off would otherwise close a
+    healthy connection after a few of them.
+    """
+    from custom_components.godox_mesh._lib.controller import BatteryTimeout
+
+    await _turn_on(hass)
+    link = setup_entry.runtime_data.link
+    with patch.object(
+        GodoxController, "request_battery", AsyncMock(side_effect=BatteryTimeout("none"))
+    ):
+        for _ in range(MAX_CONSECUTIVE_FAILURES * 2):
+            with pytest.raises(HomeAssistantError):
+                await link.async_request_battery(2)
+    assert fake_ble[0].is_connected
+    assert len(fake_ble) == 1

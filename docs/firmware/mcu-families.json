@@ -1,0 +1,717 @@
+{
+ "_note": "Hand-curated from the MCU audit in docs/firmware/mcu/README.md and the family documents mcu/c1.md-c8.md. `families` states each family's behaviour once. `images` assigns each audited MCU image (keyed by the radioId prefix of its file; `api_name` and `firmware` are the firmware API's equipmentName and firmwareName, which can differ from the catalogue's productName) to a family, with how membership was established: traced (read by hand and not reproduced by tools/mcu_audit: the representatives mcu/README.md lists as traced in full, plus ML80Bi and MG6K, whose membership rests on c1.md's hand reading), identical (byte-identical to another image of the family), semantic (the C1 check of tools/mcu_audit passes in full), fingerprint (normalised handler fingerprints match another image of the family). `boards` records MCUs identified from the hardware, for lights whose MCU firmware the API does not serve; a board entry carries `membership` when its image, obtained elsewhere, was traced (001D, from the godox.com portal). The audited images and the images the API serves differ; see `set_differences`. `while_off` restates `command_while_off` as the frames (first bytes, `FC` for any register write) that turn a light switched off with `FE 01` on (`turns_on`) or light it while it stays off internally (`lit_stays_off`); every other frame leaves it off. null where the family was not traced. Read by scripts/build_ir.py and scripts/generate_capabilities.py. `boots_on` says whether a light that loses mains power comes back on by itself, in its saved state (ST-05): true for a family that boots on, false for one that boots off, null where the family was not traced or the answer rests on something outside the firmware (a board input, a saved option). An `images` or `boards` entry may carry its own `boots_on`, with `boots_on_note`, where that image is an exception to its family; it then wins over the family's.",
+ "families": {
+  "C1": {
+   "summary": "FE writes a power flag only and saves nothing; the flag is never persisted, but the rest of the state (mode, one brightness shared by every mode, each mode's parameters, effect parameters) is saved on a debounce or periodic check (internal flash after about 6 min on TP/TPC; I2C EEPROM or internal flash after about 1-2 s on the others) and restored at boot (except the gel number on TP/TPC), which is on, except that RS100BI/RS100R boot off unless the power key is held at power-up and ML40Bi/ML100Bi wait for the power key (ML100Bi: or its saved quick-boot option)",
+   "command_while_off": "every mode command (F0 F1 F2 F7 F8 F9 FA, as dispatched) turns the light on; the selfie register write (FC 05, on ML40Bi, ML40R, MA5R, MA5R Plus, ML100Bi) does not",
+   "while_off": {
+    "turns_on": [
+     "F0",
+     "F1",
+     "F2",
+     "F7",
+     "F8",
+     "F9",
+     "FA"
+    ],
+    "lit_stays_off": []
+   },
+   "report": "after a command, a report of the current mode from live state, sent twice, with no echo (A0 CCT, A1 HSI, A2/A9 RGB, A8 gel, AA xy, A7 effect; never A3); panel changes reported only by TP/TPC",
+   "boots_on": true,
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-power",
+     "hash": "4cb165464d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-persistence-and-boot",
+     "hash": "1138b70a3d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-reports-and-panel",
+     "hash": "4b2fd75a2b"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#the-eleven-other-flash-and-eeprom-images",
+     "hash": "06b95afa03"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#how-far-each-c1-result-reaches",
+     "hash": "0f73ecba35"
+    }
+   ]
+  },
+  "C2": {
+   "summary": "LP400/600/1200 Bi and R: FE 01 sets an off bit and clears an effect-run bit, FE 00 the reverse, and brightness is kept; the 25 % brightness clamp is dead code (gated on a flag nothing sets); one shared brightness; state saved to internal flash about 0.75 s after the last frame; boots on in the saved mode",
+   "command_while_off": "stored; the light stays off",
+   "while_off": {
+    "turns_on": [],
+    "lit_stays_off": []
+   },
+   "report": "echo of the command, then a report of the current mode from live state after the save debounce (A0 CCT, A1 HSI, A2 RGBW, A7 effect; gel only as the F8 echo); panel changes reported the same way",
+   "boots_on": true,
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c2.md#lp400bi-power",
+     "hash": "8647ad9500"
+    },
+    {
+     "target": "docs/firmware/mcu/c2.md#lp400bi-persistence-and-boot",
+     "hash": "642f9275bd"
+    },
+    {
+     "target": "docs/firmware/mcu/c2.md#lp400bi-panel-reports-timers",
+     "hash": "b9995f2bbe"
+    },
+    {
+     "target": "docs/firmware/mcu/c2.md#how-far-the-c2-results-reach",
+     "hash": "077ba72cab"
+    }
+   ]
+  },
+  "C3": {
+   "summary": "UL150Bi II: FE 01 saves and zeroes brightness, FE 00 restores it; separate brightness for CCT and for effects; the zeroed brightness is what gets saved, so after FE 01 and a power cycle it boots at 0",
+   "command_while_off": "lights at the new value but stays off internally; the next FE 01 is ignored and FE 00 restores the old value",
+   "while_off": {
+    "turns_on": [],
+    "lit_stays_off": [
+     "F0",
+     "F3"
+    ]
+   },
+   "report": "echo of F0/F3/FE only; a live-state A0/A3 goes out only in reply to the Bluetooth chip's own FD 01 boot poll; panel changes never reported",
+   "boots_on": null,
+   "boots_on_note": "on only when PB12, the 0x0807fc00 marker or G.bit15/PE3 says so (board inputs, by inference), else standby; and after FE 01 the zeroed brightness is what was saved, so it would come back at 0",
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+     "hash": "e442efdd94"
+    },
+    {
+     "target": "docs/firmware/mcu/c3.md#state-model",
+     "hash": "b08b85153d"
+    }
+   ]
+  },
+  "C4": {
+   "summary": "SL200/SL300 RF: FE sets an off byte and saves nothing; every colour or effect command and every FC write clears it; F3 is dispatched to a no-op; one shared brightness; state saved to I2C EEPROM about 0.5 s after the last change; boots on in the saved mode (except the gel number, which boots at 0)",
+   "command_while_off": "every colour or effect command (F0 F1 F2 F7 F8 F9 FA) and any FC write turns the light on",
+   "while_off": {
+    "turns_on": [
+     "F0",
+     "F1",
+     "F2",
+     "F7",
+     "F8",
+     "F9",
+     "FA",
+     "FC"
+    ],
+    "lit_stays_off": []
+   },
+   "report": "only the F7 echo (A7), FC register replies (live) and the AD version; no A0-A6 or A8-AA record is ever written",
+   "boots_on": true,
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c4.md#power",
+     "hash": "9c03060c92"
+    },
+    {
+     "target": "docs/firmware/mcu/c4.md#per-command",
+     "hash": "dcb20aede3"
+    },
+    {
+     "target": "docs/firmware/mcu/c4.md#persistence-and-boot",
+     "hash": "a52f4b2e6f"
+    },
+    {
+     "target": "docs/firmware/mcu/c4.md#reports",
+     "hash": "51a30c636b"
+    }
+   ]
+  },
+  "C5": {
+   "summary": "OP family: FE sets a power flag only; one shared brightness; the mode follows the displayed page; state saved to I2C EEPROM about every 0.55 s; power not saved, boots on; any key or knob turns it on",
+   "command_while_off": "stored; the light stays off",
+   "while_off": {
+    "turns_on": [],
+    "lit_stays_off": []
+   },
+   "report": "never reports state: only B0 control frames and the AD version",
+   "boots_on": true,
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c5.md",
+     "hash": "849d73c624"
+    }
+   ]
+  },
+  "C6": {
+   "summary": "EC7B AD00-02: a parameter controller (FC P0-P3), not a light-command MCU; FE stores a flag that nothing reads; no F0-FB handler; parameters saved to internal flash within about 2 s",
+   "command_while_off": "not applicable: no F0-FB handler, and the FE flag has no reader",
+   "while_off": {
+    "turns_on": [],
+    "lit_stays_off": []
+   },
+   "report": "AC parameter frames (FC read replies, and a burst on FD other than 00), the AD version and B0 frames; no records",
+   "boots_on": null,
+   "boots_on_note": "the FE flag has no reader, so FE 01 switches nothing off",
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c6.md",
+     "hash": "5f81c80530"
+    }
+   ]
+  },
+  "C7": {
+   "summary": "LT1 pixel tube: handles FC and BB pixel-slot frames, CC 50, FD 00 and E0; no FE or F0-FB handler; power is local and it boots off",
+   "command_while_off": "UART input is discarded while off",
+   "while_off": {
+    "turns_on": [],
+    "lit_stays_off": []
+   },
+   "report": "AD, AC and BB replies; DF on a panel slot change and C1 (a mesh-wide FE) in its switch mode; no records",
+   "boots_on": false,
+   "boots_on_note": "off until the power key",
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c7.md",
+     "hash": "6610e2f8b5"
+    }
+   ]
+  },
+  "C8": {
+   "summary": "LP800Bi: a separate LP build following C2's design: FE 01 sets an off bit and clears an effect-run bit, FE 00 the reverse, and brightness is kept; one shared brightness; state saved to internal flash about 0.75 s after the last frame (1.25 s after a panel event), off bit not saved; boots on in the saved mode; but F0 and F7 clear the off bit",
+   "command_while_off": "F0 and F7 turn the light on (so does any panel event)",
+   "while_off": {
+    "turns_on": [
+     "F0",
+     "F7"
+    ],
+    "lit_stays_off": []
+   },
+   "report": "echo of the command (A0, A7; FE as AE), then a report of the current mode from live state after the save debounce (A0 CCT, A7 effect); panel changes reported the same way",
+   "boots_on": true,
+   "derives_from": [
+    {
+     "target": "docs/firmware/mcu/c8.md",
+     "hash": "cc018f9d65"
+    }
+   ]
+  },
+  "SH79F6442P": {
+   "summary": "Sinowealth 8051; firmware not published, so nothing is traced",
+   "command_while_off": "not traced: firmware not published",
+   "while_off": null,
+   "report": "not traced: firmware not published; see docs/live/sl60iibi.md#who-writes-the-cache",
+   "boots_on": null,
+   "boots_on_note": "not traced: firmware not published",
+   "derives_from": [
+    {
+     "target": "docs/live/sl60iibi.md#who-writes-the-cache",
+     "hash": "2a544ff49c"
+    }
+   ]
+  }
+ },
+ "images": {
+  "002A": {
+   "image_name": "TP2R",
+   "family": "C1",
+   "membership": "traced",
+   "firmware": "TP2R_TP4R_TP8R_V139",
+   "api_name": "TP2R"
+  },
+  "002B": {
+   "image_name": "TP4R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "TP2R_TP4R_TP8R_V139",
+   "api_name": "TP4R"
+  },
+  "0045": {
+   "image_name": "TP8R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "TP2R_TP4R_TP8R_V139",
+   "api_name": "TP8R"
+  },
+  "0058": {
+   "image_name": "TPC2R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "TPC2R_TPC4R_TPC8R_V137",
+   "api_name": "TPC2R"
+  },
+  "0059": {
+   "image_name": "TPC4R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "TPC2R_TPC4R_TPC8R_V137",
+   "api_name": "TPC4R"
+  },
+  "005A": {
+   "image_name": "TPC8R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "TPC2R_TPC4R_TPC8R_V137",
+   "api_name": "TPC8R"
+  },
+  "0073": {
+   "image_name": "MG1200R",
+   "family": "C1",
+   "membership": "traced",
+   "firmware": "MG1200R_V111(1).bin",
+   "api_name": "MG1200R"
+  },
+  "007A": {
+   "image_name": "LP400Bi",
+   "family": "C2",
+   "membership": "traced",
+   "firmware": "LP400Bi V1.0",
+   "api_name": "LP400Bi"
+  },
+  "007B": {
+   "image_name": "LP600Bi",
+   "family": "C2",
+   "membership": "fingerprint",
+   "firmware": "LP600Bi V1.0",
+   "api_name": "LP600Bi"
+  },
+  "007C": {
+   "image_name": "LP1200Bi",
+   "family": "C2",
+   "membership": "fingerprint",
+   "firmware": "LP1200Bi V110",
+   "api_name": "LP1200Bi"
+  },
+  "007D": {
+   "image_name": "LP400R",
+   "family": "C2",
+   "membership": "traced",
+   "firmware": "LP400R V140",
+   "api_name": "LP400R"
+  },
+  "007E": {
+   "image_name": "LP600R",
+   "family": "C2",
+   "membership": "fingerprint",
+   "firmware": "LP600R V140",
+   "api_name": "LP600R"
+  },
+  "007F": {
+   "image_name": "LP1200R",
+   "family": "C2",
+   "membership": "fingerprint",
+   "firmware": "LP1200R V120",
+   "api_name": "LP1200R"
+  },
+  "008F": {
+   "image_name": "ML100R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML100RV110.bin",
+   "api_name": "ML100R"
+  },
+  "0097": {
+   "image_name": "ML80Bi",
+   "family": "C1",
+   "membership": "traced",
+   "firmware": "ML80BiV105.bin",
+   "api_name": "ML80Bi",
+   "note": "C1 by c1.md's hand reading; its FE, F0 and A0-builder fingerprints match no image except its loose copy ML80BiV105, and the mechanical C1 check does not find its state variable; not traced in full"
+  },
+  "EC7B": {
+   "image_name": "AD00-02",
+   "family": "C6",
+   "membership": "traced",
+   "note": "served by the firmware API to the catalogue-driven sweep (docs/public-api/firmware-api.md#the-definitive-sweep); not in ir/firmware-coverage.json, which holds the 0000-00FF MCUF sweep"
+  },
+  "0074": {
+   "image_name": "LA300R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "LA300R_200R_150R_V112",
+   "api_name": "LA300R"
+  },
+  "0075": {
+   "image_name": "LA150R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "LA300R_200R_150R_V112",
+   "api_name": "LA150R"
+  },
+  "0078": {
+   "image_name": "MS60R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "MS60R_V205.bin",
+   "api_name": "MS60R"
+  },
+  "0079": {
+   "image_name": "LA300Bi",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "LA300Bi_V111",
+   "api_name": "LA300Bi"
+  },
+  "0084": {
+   "image_name": "MS60Bi",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "MS60Bi_V109.bin",
+   "api_name": "MS60Bi"
+  },
+  "0085": {
+   "image_name": "LA200R",
+   "family": "C1",
+   "membership": "identical",
+   "firmware": "LA300R_200R_150R_V112",
+   "api_name": "LA200R"
+  },
+  "0088": {
+   "image_name": "MG2400R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "MG2400R_V112(1).bin",
+   "api_name": "MG2400R"
+  },
+  "008A": {
+   "image_name": "RS60R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "RS60R_V205.bin",
+   "api_name": "RS60R"
+  },
+  "008B": {
+   "image_name": "RS60Bi",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "RS60Bi_V105.bin",
+   "api_name": "RS60Bi"
+  },
+  "008C": {
+   "image_name": "M300R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "M300R_V101",
+   "api_name": "M300R"
+  },
+  "0090": {
+   "image_name": "ML150_RF",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML150RV110.bin",
+   "api_name": "ML150 RF"
+  },
+  "0094": {
+   "image_name": "LA600R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LA600R_V103",
+   "api_name": "LA600R"
+  },
+  "0095": {
+   "image_name": "LA600Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LA600Bi_V103",
+   "api_name": "LA600Bi"
+  },
+  "00A0": {
+   "image_name": "MG6K",
+   "family": "C1",
+   "membership": "traced",
+   "firmware": "MG6K_V111",
+   "api_name": "MG6K",
+   "note": "C1 by c1.md's hand reading of its dispatcher (E0 F0 F5 F7 FC FD FE: bi-colour); its fingerprints match no other image, and the mechanical C1 check does not find its state variable; not traced in full"
+  },
+  "00A4": {
+   "image_name": "ML100Bi(新版)",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML100Bi V103.bin",
+   "api_name": "ML100Bi(新版）",
+   "boots_on": null,
+   "boots_on_note": "lights at power-up only if its saved Quick Boot byte (STATE+0x7b) is 1 or after an MCU OTA, else waits for the key; the integration cannot read that option"
+  },
+  "00A5": {
+   "image_name": "ML150Bi",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML150BiV110.bin",
+   "api_name": "ML150Bi"
+  },
+  "00A8": {
+   "image_name": "LP800Bi",
+   "family": "C8",
+   "membership": "traced",
+   "firmware": "LP800Bi_V102.bin",
+   "api_name": "LP800Bi"
+  },
+  "00AD": {
+   "image_name": "LE300Bi",
+   "family": "C1",
+   "membership": "traced",
+   "firmware": "LE300Bi_V103",
+   "api_name": "LE300Bi"
+  },
+  "00AE": {
+   "image_name": "LE200Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LE200Bi_V103",
+   "api_name": "LE200Bi"
+  },
+  "00AF": {
+   "image_name": "LE150Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LA150Bi2_V009",
+   "api_name": "LA150BiII"
+  },
+  "00B3": {
+   "image_name": "RS100BI",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "RS100BI_V104.bin",
+   "api_name": "RS100BI",
+   "boots_on": false,
+   "boots_on_note": "boots off unless PA6 (inferred power key) is held low for 700 ms at power-up, and one that booted off cannot be lit by any phone command"
+  },
+  "00B4": {
+   "image_name": "RS100R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "RS100R_V107.bin",
+   "api_name": "RS100R",
+   "boots_on": false,
+   "boots_on_note": "boots off unless PA6 (inferred power key) is held low for 700 ms at power-up, and one that booted off cannot be lit by any phone command"
+  },
+  "00B5": {
+   "image_name": "SL300_RF",
+   "family": "C4",
+   "membership": "fingerprint",
+   "firmware": "SL300RF_V113.bin",
+   "api_name": "SL300 RF"
+  },
+  "00B6": {
+   "image_name": "SL200_RF",
+   "family": "C4",
+   "membership": "traced",
+   "firmware": "SL200RF_V113.bin",
+   "api_name": "SL200 RF"
+  },
+  "00B8": {
+   "image_name": "LE600Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LE600Bi_V103.bin",
+   "api_name": "LE600Bi"
+  },
+  "00BB": {
+   "image_name": "MG4K",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "MG4K_V105(1).bin",
+   "api_name": "MG4K"
+  },
+  "00BD": {
+   "image_name": "OP200R",
+   "family": "C5",
+   "membership": "traced",
+   "firmware": "OP200R_V004",
+   "api_name": "OP200R"
+  },
+  "00BE": {
+   "image_name": "DL625Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "DL625Bi_V103",
+   "api_name": "DL625Bi"
+  },
+  "00BF": {
+   "image_name": "DL330Bi",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "DL330Bi_V101",
+   "api_name": "DL330Bi"
+  },
+  "00C2": {
+   "image_name": "MG4KR",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "MG4KR_V104(1).bin",
+   "api_name": "MG4KR"
+  },
+  "00C5": {
+   "image_name": "LE300R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LE300R_V100.bin",
+   "api_name": "LE300R"
+  },
+  "00C6": {
+   "image_name": "LE200R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LE200R_V100.bin",
+   "api_name": "LE200R"
+  },
+  "00C8": {
+   "image_name": "ParTrix_S",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ParTrix_V022.bin",
+   "api_name": "ParTrix S"
+  },
+  "00CC": {
+   "image_name": "OP120Bi",
+   "family": "C5",
+   "membership": "traced",
+   "firmware": "OP100BI_V004",
+   "api_name": "OP100BI"
+  },
+  "00CD": {
+   "image_name": "OP200Bi",
+   "family": "C5",
+   "membership": "fingerprint",
+   "firmware": "OP200BI_V004",
+   "api_name": "OP200BI"
+  },
+  "00D2": {
+   "image_name": "LE200D",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "LE200D_V011.bin",
+   "api_name": "LE200D"
+  },
+  "0089": {
+   "image_name": "MA5R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "MA5R V106.bin",
+   "api_name": "MA5R"
+  },
+  "00A1": {
+   "image_name": "C30R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "C30R V102",
+   "api_name": "C30R"
+  },
+  "00A6": {
+   "image_name": "ML40Bi",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML40Bi V102.bin",
+   "api_name": "ML40Bi",
+   "boots_on": false,
+   "boots_on_note": "lights only if PA4 (inferred power key) reads low twice 400 ms apart at power-up, else waits for the key"
+  },
+  "00A7": {
+   "image_name": "ML40R",
+   "family": "C1",
+   "membership": "semantic",
+   "firmware": "ML40R V104.bin",
+   "api_name": "ML40R"
+  },
+  "00A9": {
+   "image_name": "MA5R_Plus",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "MA5R Plus V101.bin",
+   "api_name": "MA5R Plus"
+  },
+  "00C4": {
+   "image_name": "MS15R",
+   "family": "C1",
+   "membership": "fingerprint",
+   "firmware": "MS15R_V012.bin",
+   "api_name": "MS15R"
+  },
+  "00CF": {
+   "image_name": "LT1",
+   "family": "C7",
+   "membership": "traced",
+   "firmware": "TL1_V100.bin",
+   "api_name": "LT1"
+  }
+ },
+ "boards": {
+  "003A": {
+   "part": "SH79F6442P",
+   "family": "SH79F6442P",
+   "source": "board identification by the owner"
+  },
+  "003F": {
+   "part": "SH79F6442P",
+   "family": "SH79F6442P",
+   "source": "board identification by the owner"
+  },
+  "001D": {
+   "part": "GD32F305VET6",
+   "family": "C3",
+   "source": "board identification by the owner; image V1.02 from the godox.com portal, not the firmware API",
+   "membership": "traced"
+  }
+ },
+ "vendor_discrepancies": [
+  {
+   "radioId": "007E",
+   "what": "the firmware API reports fileSizeBytes 138624 for LP600R V140; the served file is 185736 bytes (HTTP content-length, 2026-09-24), matching firmware-measurements.json"
+  },
+  {
+   "radioId": "00AF",
+   "what": "the API names the model LA150BiII and the image LA150Bi2_V009; the local copy was saved as LE150Bi. Same size; the name, not the content, differs"
+  },
+  {
+   "radioId": "00CC",
+   "what": "the API names the model OP100BI and the image OP100BI_V004; the local copy was saved as OP120Bi. Same size"
+  },
+  {
+   "radioId": "00CD",
+   "what": "the firmware API names the model OP200BI; the catalogue calls it OP200Bi"
+  }
+ ],
+ "not_audited": {
+  "00C9": "TimoLink BT: MCU firmware is published but was never downloaded or audited"
+ },
+ "set_differences": {
+  "_note": "ir/firmware-coverage.json (the union of the MCUF entries of both 2026-09-07 sweeps, 60 radioIds) and ir/firmware-measurements.json (the 59 images downloaded from the catalogue-driven sweep and analysed) differ only by the image never downloaded (docs/public-api/firmware-api.md#the-definitive-sweep).",
+  "in_coverage_only": {
+   "00C9": "TimoLink BT: served by the API, not in the product catalogue, so only the 0000-00FF sweep finds it; never downloaded or audited"
+  },
+  "in_measurements_only": {}
+ },
+ "derives_from": [
+  {
+   "target": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hash": "e51e72ff40"
+  },
+  {
+   "target": "docs/firmware/mcu/README.md#which-mcu-is-in-which-light",
+   "hash": "335579edb2"
+  },
+  {
+   "target": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hash": "e442efdd94"
+  },
+  {
+   "target": "docs/firmware/mcu/README.md#state-model",
+   "hash": "d1458f475e"
+  },
+  {
+   "target": "docs/firmware/mcu/c3.md#state-model",
+   "hash": "b08b85153d"
+  },
+  {
+   "target": "docs/public-api/firmware-api.md#the-definitive-sweep",
+   "hash": "fa17456fb4"
+  }
+ ]
+}

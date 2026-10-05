@@ -426,6 +426,27 @@ async def test_controller_set_params_encodes_green_magenta_tint(
 
 
 @pytest.mark.asyncio
+async def test_controller_set_params_carries_the_dimming_curve(
+    tmp_path, mesh_state, monkeypatch
+) -> None:
+    """Byte 4 is the curve (ST-11): 0 by default, as the app, else the caller's."""
+    state_file = tmp_path / "mesh_state.json"
+    mesh_state.save(state_file)
+    controller = GodoxController("AA:BB:CC:DD:EE:FF", state_file)
+    payloads: list[bytes] = []
+
+    async def fake_send_payload(payload: bytes, *, dst: int | None = None) -> None:
+        payloads.append(payload)
+
+    monkeypatch.setattr(controller, "send_payload", fake_send_payload)
+
+    await controller.set_params(brightness=50, cct=5600)
+    await controller.set_params(brightness=50, cct=5600, circle=2)
+    await controller.set_params(brightness=50, cct=5600, circle=0xFF)
+    assert [p[4] for p in payloads] == [0, 2, 0xFF]
+
+
+@pytest.mark.asyncio
 async def test_controller_connect_proxy_ack_timeout_logs_at_debug_not_warning(
     tmp_path,
     mesh_state,

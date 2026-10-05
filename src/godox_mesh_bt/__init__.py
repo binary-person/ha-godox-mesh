@@ -23,7 +23,7 @@ For first-time setup use the CLI::
 Examples
 --------
 >>> sorted(__all__)
-['BatteryPower', 'BatteryTimeout', 'GodoxController', 'MeshState', 'ProxyClient', 'SequenceReserver', 'StatusResponse', 'StatusTimeout', 'GodoxMeshClient', 'VersionTimeout']
+['BatteryPower', 'BatteryTimeout', 'GodoxController', 'GodoxMeshClient', 'MeshState', 'ProxyClient', 'SequenceReserver', 'StatusResponse', 'StatusTimeout', 'VersionTimeout']
 """
 
 from __future__ import annotations

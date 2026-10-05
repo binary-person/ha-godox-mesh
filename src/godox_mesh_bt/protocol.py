@@ -10,17 +10,20 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
 from godox_mesh_bt.crypto import checksum
 
 logger = logging.getLogger(__name__)
 
-# V2 sub-commands, taken from the receive dispatch of a UL150Bi II firmware
-# image. These are the only values the light tests for; anything else falls
-# through unhandled. See docs/state-readback-investigation.md.
+# V2 sub-commands. Frame layouts and where each fact comes from are in
+# docs/consolidated/commands.md (generated from protocol_spec.json); behaviour
+# carries conclusion IDs from docs/consolidated/protocol.md.
 SUB_ACK: Final = 0xE0
-"""Acknowledges an unsolicited 0xB0 notification and clears its retry counter."""
+"""UART acknowledgement of an MCU ``0xB0`` frame, sent by the Bluetooth chip.
+
+It never crosses the mesh and the phone never needs to send it (TR-03)."""
 
 SUB_SET_CCT: Final = 0xF0
 """Brightness and colour temperature, with green/magenta tint."""
@@ -42,7 +45,7 @@ only touches unidentified state". It is the vendor app's ``changeLightCard``.
 """
 
 SUB_FAN: Final = 0xF5
-"""Fan or cooling mode, four states."""
+"""Fan or cooling mode; one of :data:`FAN_MODES`."""
 
 SUB_XY: Final = 0xFA
 """CIE 1931 xy chromaticity, as a V3 frame.
@@ -60,7 +63,9 @@ SUB_FX_PARAMS: Final = 0xF7
 """Parameterised effects (V3): flash, lightning, fireworks, welding and so on."""
 
 SUB_COLOR_CHIP_EX: Final = 0xF8
-"""Colour chip for catalogue versions 2 and 3 (V3 frame)."""
+"""Colour chip for ``colorChipVersion`` 1 and up -- the app's V2 and later -- as a V3 frame.
+
+``colorChipVersion`` 0 (the app's V1) uses :data:`SUB_COLOR_CHIP` instead."""
 
 SUB_RGB_EX: Final = 0xF9
 """Extended colour channels (V3): RGBWW and RGB+amber/cyan/lime."""
@@ -73,31 +78,63 @@ SUB_POWER: Final = 0xFE
 
 # Sub-commands the light sends back.
 SUB_STATUS_CCT: Final = 0xA0
-"""Status reply while in colour-temperature mode."""
+"""The colour-temperature record: the last CCT state, frozen during an effect (RB-05)."""
 
 SUB_STATUS_EFFECT: Final = 0xA3
-"""Status reply while an effect is running."""
+"""The effect record: the last effect, its gear and brightness (RB-05, FX-05)."""
+
+# derives-from: docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe @fa041b3fb6
+# derives-from: RB-15 @04e611381f
+SUB_STATUS_GEL: Final = 0xA4
+"""The gel record: ``[1]`` brightness, ``[2]`` brand, ``[3]`` number (RB-15).
+
+The layout is the ``F4`` frame's, echoed; the Bluetooth chip boots it as ``a4 0a 01 00 14 14``."""
+
+# derives-from: docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe @fa041b3fb6
+RECORD_LAST: Final = 0xAA
+"""The highest status record; ``0xA0``-``0xAA`` are all records (RB-05)."""
+
+# derives-from: ST-08 @985732b5ab
+# derives-from: RB-15 @04e611381f
+#: Records whose byte 1 this library decodes as a brightness: colour
+#: temperature, effect, gel. Others carry one there too on some families
+#: (``A1``, ``A2``; ST-08), but readback does not decode them.
+BRIGHTNESS_RECORDS: Final = frozenset({0xA0, 0xA3, 0xA4})
+
+# derives-from: RB-06 @36eb9aecaa
+# derives-from: ST-08 @985732b5ab
+RECORD_CURRENT: Final = 0x03
+"""Status-request end byte for the MCU's most recent frame, so the current mode (RB-06).
+
+The reply is whichever record the MCU wrote last -- the current mode's record,
+which depends on the family (ST-08): ``0xA0`` or ``0xA3`` on the SH79F6442P,
+``0xA7``-``0xAA`` for several modes elsewhere. A gel echo lands in ``0xA4`` and
+is returned too, and so can a battery record (``0xA6``)."""
 
 SUB_STATUS_ECHO: Final = 0xAD
-"""Reply to a status request whose first data byte is zero."""
+"""The MCU's UART version frame, which the Bluetooth chip stores for ``FD 03`` (VR-02).
+
+It is never sent over the mesh."""
 
 SUB_STATUS_BATTERY: Final = 0xA6
 """Battery/power reply, sent when a status request carries the 0xA6 end byte."""
 
 SUB_STATUS_ACK: Final = 0xE0
-"""Acknowledges a status reply so the light stops retransmitting it."""
+"""Same byte as :data:`SUB_ACK`. Status replies are sent once and need no acknowledgement (TR-02)."""
 
 SUB_STATUS_VERSION: Final = 0xAF
 """Version reply family. Sub-type 0x20 carries the BLE firmware version."""
 
 SUB_EVENT: Final = 0xB0
-"""Unsolicited notification of a locally-made change, retried until acked."""
+"""An MCU control frame over the UART -- reset, sleep, MAC query, baud (TR-03).
+
+The Bluetooth chip acts on it itself; it never reaches the phone."""
 
 #: A small fallback effect set for models with no catalogue data. These values
 #: are the SL200III Bi's own symbols, kept only because something must be
 #: offered when the model is unknown. It is **not** a universal
-#: list: Godox publishes a per-model effect set (16 distinct sets across the
-#: supported range, symbols spanning 0-19), so prefer the model's own list.
+#: list: Godox publishes a per-model effect set, and the sets differ between
+#: models, so prefer the model's own list.
 EFFECT_IDS: Final = (1, 3, 4, 5, 6, 7, 8)
 
 #: Fan or cooling mode codes accepted by the 0xF5 handler. Code 4 was missing
@@ -139,9 +176,11 @@ class BatteryPower:
     minute
         Remaining runtime minutes reported by the light.
     option
-        Battery option bit extracted from the response.
+        Bit 7 of byte 4: the scale of *power_percent*. With 1 the app reads
+        the value as thirds and shows ``round(power / 3 * 100)``; no published
+        MCU image sets it, so this library does not rescale.
     power_percent
-        Battery power percentage.
+        The low seven bits of byte 4: the charge in percent (when *option* is 0).
 
     Examples
     --------
@@ -359,8 +398,13 @@ def build_v3_command(cmd: int, data: bytes) -> bytes:
     return command
 
 
+# derives-from: docs/apk/commands.md#a6-battery @9765c63d98
+# derives-from: docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe @fa041b3fb6
 def parse_battery_power_response(data: bytes) -> BatteryPower:
-    """Parse a Godox V3 battery/power response.
+    """Parse the 8-byte ``A6`` battery record.
+
+    A light without a battery answers the Bluetooth chip's boot record,
+    ``a6 01 00 00 64``: 100 %.
 
     Parameters
     ----------
@@ -396,28 +440,32 @@ def parse_battery_power_response(data: bytes) -> BatteryPower:
 
 
 
+# derives-from: RB-05 @e43ecad1bf
 @dataclass(frozen=True)
 class StatusResponse:
     """A status reply from the light.
 
     Sent in answer to :func:`build_status_request`, on the response opcode
-    rather than the request opcode. Which fields are populated depends on what
-    the light is doing: colour temperature mode reports ``cct``, effect mode
-    reports ``effect``.
+    rather than the request opcode. Which fields are populated depends on the
+    record the reply carries -- which the request's end byte selects, not the
+    light's mode (RB-05): an ``0xA0`` record fills ``cct``, an ``0xA3`` record
+    ``effect``.
 
     Parameters
     ----------
     sub_command
-        ``SUB_STATUS_CCT`` or ``SUB_STATUS_EFFECT``.
+        The record, any of ``0xA0``-``0xAA``. Only ``0xA0`` (``cct``) and
+        ``0xA3`` (``effect``) are decoded beyond byte 1; record ``03`` can
+        return any of them, the battery record ``0xA6`` included.
     brightness
         Brightness percentage the light reports.
     cct
-        Colour temperature in Kelvin, or ``None`` in effect mode.
+        Colour temperature in Kelvin, or ``None`` for an ``0xA3`` record.
     effect
-        Effect identifier, or ``None`` in colour temperature mode.
+        Effect symbol, or ``None`` for an ``0xA0`` record.
     extra
-        The third data byte. In colour temperature mode this mirrors the value
-        sent as the third byte of a ``0xF0`` command.
+        The third data byte: the effect's gear in an ``0xA3`` record; in an
+        ``0xA0`` record, the third byte of the ``0xF0`` frame (``0x32``).
     raw
         The complete eight-byte reply, checksum included.
 
@@ -434,25 +482,50 @@ class StatusResponse:
     extra: int
     raw: bytes
 
+    # derives-from: RB-03 @2dfd4353aa
+    # derives-from: ST-09 @bd6bfb9617
+    @property
+    def is_report(self) -> bool:
+        """Whether this is the MCU's report of its state rather than its echo.
 
+        On the SH79F6442P, after a command the MCU writes a copy of the frame
+        it received, then a report of its new state -- only if the state
+        changed (RB-03). Other families write differently (ST-09), and the test
+        holds only on the SH79F6442P. A report
+        has ``ff ff`` in bytes 4-5 and not ``ff`` in byte 6; an echo keeps the
+        command's own tail. Reliable for frames this library sends; the vendor
+        app puts brightness tenths in byte 6 of an ``0xF3`` frame, so an echo
+        of one of its commands can look like a report.
+
+        Examples
+        --------
+        >>> parse_status_response(bytes.fromhex("a0322832ffff017f")).is_report
+        True
+        """
+        raw = self.raw
+        return len(raw) >= 7 and raw[4] == 0xFF and raw[5] == 0xFF and raw[6] != 0xFF
+
+
+# derives-from: RB-05 @e43ecad1bf
+# derives-from: RB-07 @b15d1f8eda
 def build_status_request(
     data_byte: int = 0x01, record: int = SUB_STATUS_CCT
 ) -> bytes:
     """Build a request asking the light to report its state.
 
-    The end byte selects *which* record the light reports, and this matters: a
-    request padded with 0xFF gets no reply at all on real hardware, while
-    selecting the ``0xA0`` record returns live brightness. Verified on an
-    SL200III Bi.
+    The end byte selects *which* record the Bluetooth chip returns (RB-05).
+    An end byte it does not recognise -- padding it with ``0xFF``, say --
+    returns the previous reply again, which is stale data rather than an
+    error (RB-07).
 
     Parameters
     ----------
     data_byte
-        First data byte. Must be non-zero: the firmware treats zero as a
-        request for an echo reply rather than a status report.
+        Which request: ``1`` a status record, ``2`` the Bluetooth version,
+        ``3`` the MCU version block. Other values get no reply on LK8620.
     record
-        Which status record to ask for. Defaults to the brightness/colour
-        record, :data:`SUB_STATUS_CCT`.
+        Which status record to ask for: :data:`SUB_STATUS_CCT`,
+        :data:`SUB_STATUS_EFFECT`, :data:`RECORD_CURRENT`, and others.
 
     Returns
     -------
@@ -493,6 +566,8 @@ def build_battery_request() -> bytes:
     return build_v2_command(SUB_STATUS_REQUEST, SUB_STATUS_BATTERY, bytes([0x01]))
 
 
+# derives-from: VR-01 @9eb521c451
+# derives-from: docs/firmware/flashing/README.md#what-the-patch-changes @d7a0907cb6
 def build_version_request() -> bytes:
     """Build a request asking a light for its BLE firmware version.
 
@@ -515,6 +590,8 @@ def build_version_request() -> bytes:
     return build_v2_command(SUB_STATUS_REQUEST, 0xFF, bytes([0x02]))
 
 
+# derives-from: VR-01 @9eb521c451
+# derives-from: docs/firmware/flashing/README.md#what-the-patch-changes @d7a0907cb6
 def parse_version_response(payload: bytes) -> int:
     """Return the BLE firmware version from an ``0xAF 0x20`` reply.
 
@@ -526,8 +603,10 @@ def parse_version_response(payload: bytes) -> int:
     Returns
     -------
     int
-        The reported version. Stock Godox firmware reports a value like 102
-        (``0x66``); the readback patch reports ``1``.
+        The reported version, one byte (``payload[4]``, as the app reads it).
+        Compiled into the Bluetooth image (VR-01): stock firmware reports
+        ``0x66`` (102) on LK8620 and LK8720, ``0x67`` on LK8728B; the readback
+        patch reports ``1``.
 
     Raises
     ------
@@ -545,11 +624,14 @@ def parse_version_response(payload: bytes) -> int:
     return payload[4]
 
 
+# derives-from: TR-02 @cd25b95d1e
+# derives-from: TR-03 @da472594b2
 def build_status_ack(record: int = SUB_STATUS_CCT) -> bytes:
-    """Build an acknowledgement that stops the light retransmitting a reply.
+    """Build an ``0xE0`` acknowledgement frame.
 
-    The light repeats a status reply until it is acknowledged, so an unacked
-    answer keeps arriving and can be mistaken for the answer to a later query.
+    This is the frame the Bluetooth chip sends the MCU over the UART. Status
+    replies to the phone are sent once and need no acknowledgement (TR-02),
+    so nothing here sends it; it is kept for research.
 
     Examples
     --------
@@ -587,9 +669,9 @@ def parse_status_response(payload: bytes) -> StatusResponse:
     """
 
     parsed = parse_v2_payload(payload)
-    if parsed.model not in (SUB_STATUS_CCT, SUB_STATUS_EFFECT):
+    if not SUB_STATUS_CCT <= parsed.model <= RECORD_LAST:
         raise ValueError(
-            f"0x{parsed.model:02x} is not a status response sub-command"
+            f"0x{parsed.model:02x} is not a status record (0xA0-0xAA)"
         )
 
     brightness = parsed.data[0]
@@ -603,7 +685,7 @@ def parse_status_response(payload: bytes) -> StatusResponse:
         # outside the range it accepts in commands, and a status reading should
         # be reported as received rather than rejected.
         cct=second * 100 if is_cct else None,
-        effect=None if is_cct else second,
+        effect=second if parsed.model == SUB_STATUS_EFFECT else None,
         extra=parsed.data[2],
         raw=bytes(payload),
     )
@@ -611,18 +693,23 @@ def parse_status_response(payload: bytes) -> StatusResponse:
     return response
 
 
+# derives-from: FX-01 @6d4159c3ef
+# derives-from: FX-03 @758439f427
+# derives-from: docs/apk/commands.md#v2-frames-8-bytes @ca2f509936
 def build_effect_command(effect: int, brightness: int, speed: int = 0) -> bytes:
     """Build a lighting effect command.
 
     Parameters
     ----------
     effect
-        Effect symbol. Which symbols a light dispatches is model-specific; an
-        unrecognised one is silently ignored by the firmware. Note that the
-        vendor app derives this from the catalogue's effect id, subtracting one
-        on newer models -- see :func:`godox_mesh_bt.protocol.EFFECT_IDS`.
+        Effect symbol. Which symbols a light accepts is model-specific; an
+        unrecognised one is **not** ignored -- sent from colour-temperature mode
+        it starts the effect the MCU has stored (FX-03). On this older ``0xF3``
+        frame the vendor app sends the catalogue's effect id minus one (FX-01).
     brightness
-        Brightness percentage from 0 through 100.
+        Brightness percentage from 0 through 100, whole percent only: the
+        vendor app puts the tenths in frame byte 6, where this library sends
+        ``0xFF``.
     speed
         Effect speed. The number of usable steps is per-effect (the catalogue
         calls it ``gear``); 0 is always valid.
@@ -647,21 +734,29 @@ def build_effect_command(effect: int, brightness: int, speed: int = 0) -> bytes:
     validate_brightness(brightness)
     # Data byte 0 is brightness, byte 1 the effect symbol and byte 2 the speed.
     # An earlier version of this function repeated the effect in byte 2, which
-    # happened to look right because the two are equal for some effects; the
-    # vendor app sends [brightness, symbol, speed, 0xFF, 0xFF].
+    # happened to look right because the two are equal for some effects. The
+    # vendor app's frame is F3 bb sy sp FF FF pt cc, with the brightness tenths
+    # (pt) in byte 6; this library sends 0xFF there instead. The one published
+    # image that acts on F3 reads only bytes 1 and 3.
     return build_v2_command(
         SUB_EFFECT, _STATUS_PAD, bytes([brightness, effect, speed])
     )
 
 
+# derives-from: ST-11 @1486b88e70
+# derives-from: docs/firmware/mcu/c1.md#mg1200r-full-colour @a1f5f59ebb
 def build_fan_command(mode: int) -> bytes:
     """Build a fan or cooling mode command.
+
+    On SL RF (C4) lights the MCU also reads frame byte 2 as the dimming
+    curve, and the ``0xFF`` sent there resets it to linear (ST-11). An
+    MG1200R reads the byte too, but ignores a value above 3.
 
     Parameters
     ----------
     mode
-        One of :data:`FAN_MODES`. The firmware maps these through a permutation
-        internally, so the meaning of each value is not necessarily ordered.
+        One of :data:`FAN_MODES`. The codes are not in speed order: see
+        :data:`FAN_MODE_NAMES`.
 
     Returns
     -------
@@ -679,13 +774,17 @@ def build_fan_command(mode: int) -> bytes:
     return build_v2_command(SUB_FAN, _STATUS_PAD, bytes([mode]))
 
 
+# derives-from: docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte @93a5b7d075
+# derives-from: docs/firmware/mcu/c1.md#tp2r-variables @d286b0e145
 def split_brightness(brightness: float) -> tuple[int, int]:
     """Split a brightness percentage into its whole and tenth parts.
 
-    Every light command carries brightness as two fields: the whole percent in
-    a data byte, and the tenth in the V2 end byte (V3 frames carry it as the
-    second data byte). Models whose catalogue ``luminance`` is 1000 honour the
-    tenth; the rest ignore it, so sending it is harmless either way.
+    Every mode command this library sends except ``F3`` (see
+    :func:`build_effect_command`) and the selfie register carries brightness
+    as two fields: the whole percent in a data byte, and the tenth in the V2
+    end byte (V3 frames carry it as the second data byte). Models whose
+    catalogue ``luminance`` is 1000 honour the tenth; the rest ignore it, so
+    sending it is harmless either way.
 
     Parameters
     ----------
@@ -695,7 +794,14 @@ def split_brightness(brightness: float) -> tuple[int, int]:
     Returns
     -------
     tuple[int, int]
-        ``(percent, tenths)``, with tenths in 0-9.
+        ``(percent, tenths)``, with tenths in 0-9. The tenth is rounded half
+        up, on the decimal value as written: 0.15 is one tenth and a half,
+        sent as 2, and 99.96 is sent as 100.0.
+
+    Raises
+    ------
+    ValueError
+        If *brightness* is not a number from 0 through 100.
 
     Examples
     --------
@@ -705,10 +811,13 @@ def split_brightness(brightness: float) -> tuple[int, int]:
     (100, 0)
     """
 
-    percent = int(brightness)
-    validate_brightness(percent)
-    tenths = int(round((brightness - percent) * 10))
-    return percent, max(0, min(9, tenths))
+    if not (isinstance(brightness, (int, float)) and 0 <= brightness <= 100):
+        # NaN fails the comparison too.
+        raise ValueError(f"brightness must be between 0 and 100, got {brightness!r}")
+    tenths_total = int(
+        (Decimal(str(brightness)) * 10).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    )
+    return divmod(tenths_total, 10)
 
 
 #: Green/magenta tint the wire can carry. The catalogue gives each model its own
@@ -737,6 +846,7 @@ RGB_TYPE_RGBWW: Final = 1
 RGB_TYPE_RGBACL: Final = 2
 
 
+# derives-from: ST-11 @1486b88e70
 def build_cct_command(
     brightness: float,
     kelvin: int,
@@ -749,11 +859,12 @@ def build_cct_command(
 ) -> bytes:
     """Build a brightness / colour-temperature command, with green-magenta tint.
 
-    Mirrors the vendor app's ``changeLightCCT``. The tint is sent twice: data
-    byte 2 carries the legacy form, an unsigned value centred on 50, and data
-    byte 4 carries the signed value that models with a +/-100 range need. A
-    model without tint control sends 50 and 0, which is what this library sent
-    before the tint was implemented -- so the frame is unchanged for those.
+    Mirrors the vendor app's ``changeLightCCT``. Byte numbers below count the
+    frame from ``0xF0`` at byte 0. The tint is sent twice: frame byte 3 carries
+    the legacy form, an unsigned value centred on 50, and frame byte 5 carries
+    the signed value that models with a +/-100 range need. A model without
+    tint control sends 50 and 0, which is what this library sent before the
+    tint was implemented -- so the frame is unchanged for those.
 
     Parameters
     ----------
@@ -767,7 +878,13 @@ def build_cct_command(
         Whether this model has a tint range at all. When false the signed
         field is zeroed, matching the app's own branch on ``isSupportGM``.
     circle
-        The app's ``circleMode``. Values outside 0-3 are sent as ``0xFF``.
+        The dimming curve, the app's ``circleMode``, in frame byte 4 (ST-11):
+        0 linear, 1 S-curve, 2 exponential, 3 logarithmic. Values outside 0-3
+        are sent as ``0xFF``. The light stores it, so the default 0 -- the
+        app's own until a curve is picked -- resets a TP or TPC light's
+        exponential curve to linear. ``0xFF`` names no curve: most lights
+        store the byte only when it is below 4 and keep their own, but an SL
+        RF light resets to linear on it, and a UL150Bi II takes it as 0.
     min_kelvin, max_kelvin
         The model's accepted range, used to reject impossible commands.
 
@@ -804,6 +921,8 @@ def build_cct_command(
     )
 
 
+# derives-from: docs/apk/commands.md#v2-frames-8-bytes @ca2f509936
+# derives-from: docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte @93a5b7d075
 def build_hsi_command(
     brightness: float, hue: int, saturation: int, *, mode: int = 0
 ) -> bytes:
@@ -822,8 +941,9 @@ def build_hsi_command(
     saturation
         Saturation percentage, 0 through 100.
     mode
-        The app's HSI sub-mode. It sends 0 from the main control screen and 2
-        from its scene player; 0 is the right default.
+        The app's HSI sub-mode, frame byte 5. The app's current UI always
+        sends 0; 1 and 2 appear only in code no screen reaches, and no
+        published MCU reads the byte.
 
     Returns
     -------
@@ -979,10 +1099,11 @@ def build_xy_command(
     return build_v3_command(SUB_XY, bytes(body))
 
 
+# derives-from: ir/product-catalogue.json @413b396c4e
 #: Effect speed for the newer effect generation is a 0-100 slider in the V3
-#: frame, not the small step count ``gear`` gives for the older one. Every
-#: ``effectVersion`` 1 model in the catalogue reports ``gear: 0``, which is the
-#: clearest sign that field does not apply to them.
+#: frame, not the small step count ``gear`` gives for the older one. The
+#: catalogue gives ``gear: 0`` for every ``effectVersion`` 1 model's effects,
+#: which is the clearest sign that field does not apply to them.
 FX_V3_SPEED_MAX: Final = 100
 
 #: The newer effect generation, keyed by the same symbol the older one uses.
@@ -995,7 +1116,8 @@ FX_V3_SPEED_MAX: Final = 100
 #:
 #: The values are ``(selector, parameter names in wire order)``. The names are
 #: the vendor app's own, and their defaults come from its model classes; see
-#: :data:`FX_V3_DEFAULTS`.
+#: :data:`FX_V3_DEFAULTS` and :func:`fx_v3_defaults`.
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
 FX_V3: Final[dict[int, tuple[int, tuple[str, ...]]]] = {
     # The three colour-block effects are not in this table: their frame is a
     # fixed-width header followed by a variable list of colour blocks, and the
@@ -1020,36 +1142,65 @@ FX_V3: Final[dict[int, tuple[int, tuple[str, ...]]]] = {
     19: (18, ("tone_mode", "speed")),  # Pixel Fire
 }
 
-#: Defaults for every :data:`FX_V3` parameter, taken from the vendor app's own
-#: effect model classes so an effect this library sends looks like one the app
-#: sent. ``option`` 0 selects the colour-temperature form of an effect's colour
-#: and 1 the hue form, which is why ``gm`` -- the scale of ``option_value`` --
-#: follows it.
+#: Defaults for every :data:`FX_V3` parameter, in **wire units**: what the
+#: vendor app sends for an effect the user has not adjusted. They are its effect
+#: model classes' initial values, after the transforms its callers apply before
+#: the builder writes them -- so Lightning's ``frequency`` 17 and ``twinkling`` 7
+#: are 19 and 8 here (the app sends ``frequency + 2`` and ``twinkling + 1``),
+#: and the colour-block ``color_length`` 3 is 4 (``colorLength + 1``). A few
+#: effects start elsewhere; see :data:`FX_V3_EFFECT_DEFAULTS`. ``gm`` is not a
+#: stored value in the app: every caller sends 50 with ``option`` 0 and 100
+#: with ``option`` 1, which :func:`build_fx_command` does when ``gm`` is not
+#: given.
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
 FX_V3_DEFAULTS: Final[dict[str, int]] = {
     "speed": 50,
     "sat": 50,
     "direction": 0,
-    "color_length": 1,
+    "color_length": 4,
     "mode": 0,
     "trigger": 0,
     "option": 0,
     "option_value": 50,
     "gm": 50,
-    "frequency": 17,
-    "twinkling": 7,
+    "frequency": 19,
+    "twinkling": 8,
     "temperature": 65,
     "light_dark": 30,
     "ember": 50,
     "color": 0,
     "gear": 0,
     "tone_mode": 1,
-    # RGB Fade's background colour, in the same option/value/saturation shape
-    # as a colour block.
-    "bg_option": 0,
-    "bg_value_high": 50,
-    "bg_value_low": 0xFF,
-    "bg_sat": 50,
+    # RGB Fade's background colour, a colour block of its own: the app's
+    # initial one is the hue form, hue 0 at saturation 100 (01 00 00 64).
+    "bg_option": 1,
+    "bg_value_high": 0,
+    "bg_value_low": 0,
+    "bg_sat": 100,
 }
+
+#: Per-effect exceptions to :data:`FX_V3_DEFAULTS`, keyed by symbol: the model
+#: classes that start somewhere else. Flash, Explosion and Welding start their
+#: colour at 65, not 50; Firework starts at speed 10 with ember 1.
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
+FX_V3_EFFECT_DEFAULTS: Final[dict[int, dict[str, int]]] = {
+    5: {"option_value": 65},  # Flash
+    12: {"speed": 10, "ember": 1},  # Firework
+    13: {"option_value": 65},  # Explosion
+    14: {"option_value": 65},  # Welding
+}
+
+
+def fx_v3_defaults(symbol: int) -> dict[str, int]:
+    """Every newer-frame parameter's default for one effect, in wire units.
+
+    Examples
+    --------
+    >>> fx_v3_defaults(12)["speed"], fx_v3_defaults(10)["speed"]
+    (10, 50)
+    """
+    return {**FX_V3_DEFAULTS, **FX_V3_EFFECT_DEFAULTS.get(symbol, {})}
+
 
 #: The colour-block effects, which have a shape of their own: a fixed header,
 #: then four bytes per colour block. The header is sent at full width even with
@@ -1118,16 +1269,30 @@ class ColorBlock:
     saturation: int = 50
 
     def to_bytes(self) -> bytes:
-        """Pack the block as the four bytes the wire carries."""
+        """Pack the block as the four bytes the wire carries.
+
+        Raises ``ValueError`` for an option other than 0-2, a hue that does not
+        fit two bytes, a colour temperature that does not fit one, or a
+        saturation above 100.
+        """
         if self.option == 2:
             return bytes([_STATUS_PAD] * 4)
+        if self.option not in (0, 1):
+            raise ValueError(f"colour block option must be 0, 1 or 2, got {self.option}")
+        if not 0 <= self.saturation <= SAT_MAX:
+            raise ValueError(f"colour block saturation must be 0-{SAT_MAX}, got {self.saturation}")
         if self.option == 1:
+            if not 0 <= self.value <= 0xFFFF:
+                raise ValueError(f"colour block hue must be 0-65535, got {self.value}")
             high, low = (self.value >> 8) & 0xFF, self.value & 0xFF
         else:
-            high, low = self.value & 0xFF, _STATUS_PAD
+            if not 0 <= self.value <= 0xFF:
+                raise ValueError(f"colour block temperature must be 0-255, got {self.value}")
+            high, low = self.value, _STATUS_PAD
         return bytes([self.option, high, low, self.saturation])
 
 
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
 def build_fx_color_block_command(
     symbol: int,
     brightness: float,
@@ -1148,8 +1313,10 @@ def build_fx_color_block_command(
         which is what the vendor app does when the user has not set one -- the
         light then runs the effect on its own defaults.
     **params
-        Header fields, named as in :data:`FX_V3_COLOR_BLOCK`; anything omitted
-        falls back to :data:`FX_V3_DEFAULTS`.
+        Header fields, named as in :data:`FX_V3_COLOR_BLOCK` and in wire units
+        (``color_length`` is what goes on the wire, the app's ``colorLength +
+        1``); anything omitted falls back to :data:`fx_v3_defaults`, which is
+        what the app sends for an unadjusted effect.
 
     Returns
     -------
@@ -1159,15 +1326,32 @@ def build_fx_color_block_command(
     Examples
     --------
     >>> build_fx_color_block_command(1, 80).hex()
-    'f71050000f320001ffffffffffff0041'
+    'f71050000f320004ffffffffffff0017'
     """
 
+    return _color_block_frame(symbol, brightness, blocks or (), params)
+
+
+def _color_block_frame(
+    symbol: int,
+    brightness: float,
+    blocks: tuple[ColorBlock, ...],
+    params: dict[str, int],
+) -> bytes:
+    """The colour-block frame: header fields from *params* over the defaults, then *blocks*."""
     if symbol not in FX_V3_COLOR_BLOCK:
         raise ValueError(f"effect {symbol} is not a colour-block effect")
     selector, header = FX_V3_COLOR_BLOCK[symbol]
-    values = dict(FX_V3_DEFAULTS)
+    names = [name for name in header if name not in (None, "blocks")]
+    unknown = set(params) - set(names)
+    if unknown:
+        raise ValueError(f"effect {symbol} takes {names}, not {sorted(unknown)}")
+    if "speed" in params and not 0 <= params["speed"] <= FX_V3_SPEED_MAX:
+        raise ValueError(f"speed must be 0-{FX_V3_SPEED_MAX}, got {params['speed']}")
+    for name, value in params.items():
+        _check_byte(name, value)
+    values = fx_v3_defaults(symbol)
     values.update(params)
-    blocks = blocks or ()
 
     percent, tenths = split_brightness(brightness)
     body = bytearray([percent, tenths, selector])
@@ -1177,10 +1361,16 @@ def build_fx_color_block_command(
         elif name == "blocks":
             body.append(len(blocks))
         else:
-            body.append(values[name] & 0xFF)
+            body.append(values[name])
     for block in blocks:
         body += block.to_bytes()
     return build_v3_command(SUB_FX_PARAMS, bytes(body))
+
+
+def _check_byte(name: str, value: int) -> None:
+    """Refuse an effect parameter that does not fit the one byte it travels in."""
+    if not 0 <= value <= 0xFF:
+        raise ValueError(f"{name} must be 0-255, got {value}")
 
 
 #: Parameters that carry a two-byte value when ``option`` is 1 -- the hue form.
@@ -1189,6 +1379,7 @@ def build_fx_color_block_command(
 _FX_V3_WIDE_WHEN_HUE: Final = "option_value"
 
 
+# derives-from: FX-01 @6d4159c3ef
 def build_fx_command(
     symbol: int,
     brightness: float,
@@ -1202,28 +1393,40 @@ def build_fx_command(
     Godox has two effect generations and they are not interchangeable. Models
     whose catalogue ``effectVersion`` is 0 take the eight-byte ``0xF3`` frame,
     with the speed as a small step index. Models whose ``effectVersion`` is 1
-    -- 122 of the 177 that have effects -- take a V3 frame on ``0xF7``, with a
-    per-effect selector, a 0-100 speed and a handful of effect-specific
-    parameters. Sending ``0xF3`` to one of those is what this library did
+    -- most of those that have effects -- take a V3 frame on ``0xF7``, with a
+    per-effect selector, a 0-100 speed (for the effects that have one) and a
+    handful of effect-specific parameters. Sending ``0xF3`` to one of those is what this library did
     until the app's own dispatch was read properly.
 
     Parameters
     ----------
     symbol
-        Effect symbol, the catalogue id minus one. The same value identifies
-        the effect in both generations.
+        Effect symbol, the catalogue id minus one (FX-01). The ids differ
+        between the generations -- Flash is 1 on ``0xF3`` models and 5 on
+        ``0xF7`` ones -- and on the newer frame the symbol only selects the
+        :data:`FX_V3` entry, whose selector is what is sent. The minus-one
+        rule holds on both frames (FX-01): the app applies it to the newer one
+        too, and the ML100R's ``0xF7`` handler agrees.
     brightness
         Percentage from 0 through 100.
     speed
         Effect speed. 0 through ``gears - 1`` on the older generation, 0
-        through :data:`FX_V3_SPEED_MAX` on the newer. Defaults to the app's own
-        starting value for the generation.
+        through :data:`FX_V3_SPEED_MAX` on the newer, where only effects with a
+        ``speed`` parameter take it: for one without (Lightning, Police Car,
+        SOS, Music) it is ignored, so a caller can pass one speed for every
+        effect. ``None`` sends 0 on the older frame and, on the newer, the
+        app's starting value for that effect (:func:`fx_v3_defaults`: 50, or
+        10 for Firework).
     effect_version
         0 for the older frame, 1 for the newer.
     **params
         Further parameters for the newer generation, named as in
-        :data:`FX_V3`. Anything not given falls back to
-        :data:`FX_V3_DEFAULTS`.
+        :data:`FX_V3` and in wire units: one byte each, except
+        ``option_value``, which is two when ``option`` is 1 (a hue). Anything
+        not given falls back to :func:`fx_v3_defaults`, so an unadjusted
+        effect goes out with the app's own bytes; ``gm``, when not given,
+        follows ``option`` as the app's callers send it. The older frame takes
+        none.
 
     Returns
     -------
@@ -1233,8 +1436,10 @@ def build_fx_command(
     Raises
     ------
     ValueError
-        If a newer-generation symbol has no entry in :data:`FX_V3`, or a named
-        parameter is not one that effect takes.
+        If a newer-generation symbol has no entry in :data:`FX_V3`, a named
+        parameter is not one that effect takes or does not fit its bytes,
+        parameters are given for the older frame, or ``effect_version`` is
+        neither 0 nor 1.
 
     Examples
     --------
@@ -1244,13 +1449,22 @@ def build_fx_command(
     'f7075000053c9c'
     """
 
-    if effect_version != 1:
+    if effect_version not in (0, 1):
+        raise ValueError(f"effect_version must be 0 or 1, got {effect_version}")
+    if effect_version == 0:
+        if params:
+            raise ValueError(f"the older effect frame takes no parameters, got {sorted(params)}")
+        split_brightness(brightness)  # checked before the frame truncates it
         return build_effect_command(symbol, int(brightness), speed or 0)
 
     if symbol in FX_V3_COLOR_BLOCK:
-        return build_fx_color_block_command(
-            symbol, brightness, **({"speed": speed} if speed is not None else {}), **params
-        )
+        header = dict(params)
+        if speed is not None:
+            header["speed"] = speed
+        # No colour sequence: the header alone, as the app sends an unedited
+        # one. A sequence is given through build_fx_color_block_command.
+        # *header* holds header fields only, never ``blocks``.
+        return build_fx_color_block_command(symbol, brightness, **header)  # ty: ignore[invalid-argument-type]
     if symbol not in FX_V3:
         raise ValueError(f"no V3 effect frame is known for symbol {symbol}")
     selector, names = FX_V3[symbol]
@@ -1260,8 +1474,17 @@ def build_fx_command(
             f"effect {symbol} takes {names}, not {sorted(unknown)}"
         )
 
-    values = dict(FX_V3_DEFAULTS)
+    values = fx_v3_defaults(symbol)
     values.update(params)
+    for name, value in params.items():
+        if name == _FX_V3_WIDE_WHEN_HUE and values.get("option") == 1:
+            if not 0 <= value <= 0xFFFF:
+                raise ValueError(f"{name} must be 0-65535 for a hue, got {value}")
+        else:
+            _check_byte(name, value)
+    if "gm" in names and "gm" not in params:
+        # The app's callers send option == 0 ? 50 : 100, never a stored gm.
+        values["gm"] = 50 if values.get("option", 0) == 0 else 100
     if speed is not None and "speed" in names:
         if not 0 <= speed <= FX_V3_SPEED_MAX:
             raise ValueError(f"speed must be 0-{FX_V3_SPEED_MAX}, got {speed}")
@@ -1277,9 +1500,9 @@ def build_fx_command(
             if values["option"] == 1:
                 body += int(value).to_bytes(2, "big")
             else:
-                body += bytes([value & 0xFF, _STATUS_PAD])
+                body += bytes([value, _STATUS_PAD])
             continue
-        body.append(value & 0xFF)
+        body.append(value)
     return build_v3_command(SUB_FX_PARAMS, bytes(body))
 
 
@@ -1289,6 +1512,7 @@ def build_fx_command(
 COLOR_CHIP_V1: Final = 0
 COLOR_CHIP_V2: Final = 1
 COLOR_CHIP_V3: Final = 2
+COLOR_CHIP_V4: Final = 3
 
 #: Reference-type names to the sub-brand code the V3+ frame carries, decoded
 #: from ``ColorChipJson.getSubBrandCommand``. ``COR.`` is absent from that
@@ -1385,6 +1609,15 @@ def build_color_chip_command(
     """
 
     percent, tenths = split_brightness(brightness)
+    if not 0 <= version <= COLOR_CHIP_V4:
+        raise ValueError(f"colour-chip version must be 0-{COLOR_CHIP_V4}, got {version}")
+    if not 0 <= number <= (0xFF if version == COLOR_CHIP_V1 else 0xFFFF):
+        raise ValueError(f"gel number {number} does not fit this frame")
+    for name, value in (
+        ("brand", brand), ("temp_mode", temp_mode), ("hue", hue),
+        ("saturation", saturation), ("sub_brand", sub_brand),
+    ):
+        _check_byte(name, value)
     if version == COLOR_CHIP_V1:
         # The V1 frame has no temperature field and the app sends a fixed 20
         # in both the saturation and hue positions.
@@ -1537,9 +1770,9 @@ def build_motion_recognize_command(enabled: bool) -> bytes:
 def build_selfie_cct_command(brightness: float, kelvin: int) -> bytes:
     """Build a selfie-mode colour-temperature command.
 
-    Two models (MA5R and MA5R Plus) carry a second, narrower colour-temperature
-    range alongside their main one, reached through its own command rather than
-    ``0xF0``. The app sends whole-percent brightness here with no tenths field.
+    A few models (the MA5R and MA5R Plus among them) carry a second, narrower
+    colour-temperature range alongside their main one, reached through its own
+    command rather than ``0xF0``. The app sends whole-percent brightness here with no tenths field.
 
     Examples
     --------
@@ -1548,6 +1781,7 @@ def build_selfie_cct_command(brightness: float, kelvin: int) -> bytes:
     """
 
     percent, _tenths = split_brightness(brightness)
+    validate_cct(kelvin)
     return build_structured_command(
         ORDER_SPECIAL, SPECIAL_SELFIE, bytes([percent, kelvin // 100])
     )
@@ -1585,6 +1819,38 @@ def build_rgb_ex_command(
     )
 
 
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
+@dataclass(frozen=True)
+class RainbowColorBlock:
+    """One colour of the Rainbow effect, the app's ``RainbowColorBlockBean``.
+
+    Every field is one byte on the wire. The background block sends all five;
+    a block in the list sends the first four, without ``brightness``. The
+    defaults are the bean's no-argument constructor: all zero.
+
+    Examples
+    --------
+    >>> RainbowColorBlock(temperature=56, pile=2, hue=120, saturation=90).to_bytes().hex()
+    '3802785a'
+    """
+
+    temperature: int = 0
+    pile: int = 0
+    hue: int = 0
+    saturation: int = 0
+    brightness: int = 0
+
+    def to_bytes(self, *, with_brightness: bool = False) -> bytes:
+        """Pack the block: ``temperature pile hue sat`` [``brightness``]."""
+        fields = [self.temperature, self.pile, self.hue, self.saturation]
+        if with_brightness:
+            fields.append(self.brightness)
+        if any(not 0 <= value <= 0xFF for value in fields):
+            raise ValueError(f"every rainbow block field is one byte, got {fields}")
+        return bytes(fields)
+
+
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
 def build_fx_rainbow_command(
     brightness: float,
     *,
@@ -1592,29 +1858,34 @@ def build_fx_rainbow_command(
     color_length: int = 1,
     speed: int = 50,
     direction: int = 0,
-    background: ColorBlock | None = None,
-    background_brightness: int = 100,
-    blocks: tuple[ColorBlock, ...] | None = None,
+    background: RainbowColorBlock | None = None,
+    blocks: tuple[RainbowColorBlock, ...] | None = None,
 ) -> bytes:
-    """Build the Rainbow effect.
+    """Build the Rainbow effect, laid out as the app's ``changeLightFXRainbow`` writes it.
 
     Notable for being **unreachable in the vendor app**: the SDK ships
     ``changeLightFXRainbow`` but nothing calls it, and Rainbow has no
     ``FxSymbolType`` entry, so no catalogue field says which models offer it.
-    Built here for completeness, not because anything is known to accept it.
+    Built here for completeness, not because anything is known to accept it,
+    and with no app caller there are no app defaults to match: the header
+    values here are this library's, and a background left out is the bean's
+    all-zero default.
 
-    It shares selector 19 with Pixel Candle and is told apart only by frame
-    length, so sending it to a model expecting Pixel Candle is a real risk.
+    The data is ``bb pt 13 pixelCount colorLength n speed direction``, then
+    the background as ``temperature pile hue sat brightness``, then four bytes
+    per block (``temperature pile hue sat``). It shares selector 19 with Pixel
+    Candle and is told apart only by frame length, so sending it to a model
+    expecting Pixel Candle is a real risk.
 
     Examples
     --------
     >>> build_fx_rainbow_command(80).hex()
-    'f710500013010100320032003232643c'
+    'f7105000130101003200000000000012'
     """
 
     percent, tenths = split_brightness(brightness)
     blocks = blocks or ()
-    bg = background or ColorBlock()
+    bg = background or RainbowColorBlock()
     body = bytearray(
         [
             percent,
@@ -1625,13 +1896,9 @@ def build_fx_rainbow_command(
             len(blocks),
             speed & 0xFF,
             direction & 0xFF,
-            bg.value & 0xFF,
-            bg.option & 0xFF,
-            bg.value & 0xFF,
-            bg.saturation & 0xFF,
-            background_brightness & 0xFF,
         ]
     )
+    body += bg.to_bytes(with_brightness=True)
     for block in blocks:
         body += block.to_bytes()
     return build_v3_command(SUB_FX_PARAMS, bytes(body))
@@ -1653,18 +1920,62 @@ def build_mcu_version_request() -> bytes:
     return build_v2_command(SUB_STATUS_REQUEST, _STATUS_PAD, bytes([0x03]))
 
 
-def parse_mcu_version_response(payload: bytes) -> str:
-    """Return the MCU version from an ``0xAF 0x30`` reply.
+# derives-from: docs/apk/commands.md#af-30-product-and-mcu-version @fa0aacba45
+@dataclass(frozen=True)
+class McuVersion:
+    """The three bytes of an ``FD 03`` reply, read the way the vendor app does (the app's `AF 30` parse).
 
-    The app renders it as ``major.minor`` from two bytes; unset fields come
-    back as ``0xFF``.
+    Parameters
+    ----------
+    product
+        ``a + b/100`` to two decimal places -- the app's "product version".
+    mcu
+        ``c`` -- the app's "MCU version".
+    raw
+        The three bytes as received.
+    """
+
+    product: str
+    mcu: int
+    raw: bytes
+
+    # derives-from: VR-02 @5250beb4f3
+    # derives-from: docs/live/sl60iibi.md#versions @5d692440ef
+    # derives-from: docs/live/sl200iiibi.md#versions @ed298fadc5
+    @property
+    def is_unset(self) -> bool:
+        """True for a block that holds no version.
+
+        Three shapes: the ROM zeros; ``00 ff ff``, which an SL RF MCU leaves by
+        copying the chip's own request bytes back, whatever its firmware
+        (VR-02); and all ``0xFF``, which both tested SH79F6442P lights return
+        (the live records' Versions sections).
+        """
+        return self.raw in (b"\xff\xff\xff", b"\x00\x00\x00", b"\x00\xff\xff")
+
+    def __str__(self) -> str:
+        if self.is_unset:
+            return f"not reported ({self.raw.hex(' ')})"
+        return f"{self.product} (MCU {self.mcu})"
+
+
+# derives-from: docs/apk/commands.md#af-30-product-and-mcu-version @fa0aacba45
+def parse_mcu_version_response(payload: bytes) -> McuVersion:
+    """Read an ``0xAF 0x30`` reply as the vendor app does.
+
+    The app shows ``String.format("%.2f", a + b / 100f)`` and ``c`` (the app's `AF 30` parse), so
+    a minor byte of 100 or more carries into the major one.
 
     Examples
     --------
-    >>> parse_mcu_version_response(bytes.fromhex("af300105ffff00"))
-    '1.05'
+    >>> str(parse_mcu_version_response(bytes.fromhex("af300105ffff00")))
+    '1.05 (MCU 255)'
     """
 
-    if len(payload) < 4 or payload[0] != SUB_STATUS_VERSION or payload[1] != 0x30:
+    if len(payload) < 5 or payload[0] != SUB_STATUS_VERSION or payload[1] != 0x30:
         raise ValueError("not an MCU version reply (expected 0xAF 0x30)")
-    return f"{payload[2]}.{payload[3]:02d}"
+    a, b, c = payload[2], payload[3], payload[4]
+    # Integer arithmetic gives the same two places as the app's float format.
+    hundredths = a * 100 + b
+    return McuVersion(product=f"{hundredths // 100}.{hundredths % 100:02d}", mcu=c,
+                      raw=bytes([a, b, c]))

@@ -6,7 +6,7 @@ built from the same helpers the app's own logic was read into, so a change to
 the framing breaks here rather than silently on a light nobody can test.
 
 None of this has been exercised against hardware: neither light available while
-it was written is a full-colour model. See docs/model-support.md.
+it was written is a full-colour model. See docs/consolidated/models/model-support.md.
 """
 
 from __future__ import annotations
@@ -145,8 +145,9 @@ async def test_colour_temperature_carries_the_tint(
     sent.clear()
     await _turn_on(hass, **{ATTR_COLOR_TEMP_KELVIN: 5600, ATTR_BRIGHTNESS: 255})
 
-    # -20 -> 30 in the legacy centred field, 0xEC as the signed one.
-    assert sent == [build_v2_command(0xF0, 0, bytes([100, 56, 30, 0, 0xEC]))]
+    # -20 -> 30 in the legacy centred field, 0xEC as the signed one; the
+    # dimming curve is unset, so byte 4 names none (ST-11).
+    assert sent == [build_v2_command(0xF0, 0, bytes([100, 56, 30, 0xFF, 0xEC]))]
 
 
 @pytest.mark.usefixtures("fake_ble")
@@ -222,7 +223,8 @@ async def test_gel_selection_sends_a_colour_chip_frame(
     gel = hass.states.get("select.light_gel")
     assert gel is not None, "a model whose catalogue lists gels should get the control"
 
-    option = gel.attributes["options"][0]
+    # The first option is "none" (no gel); the first gel follows it.
+    option = gel.attributes["options"][1]
     await hass.services.async_call(
         "select",
         "select_option",

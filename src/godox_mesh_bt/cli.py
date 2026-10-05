@@ -20,14 +20,16 @@ import sys
 from collections.abc import Callable, Coroutine, Sequence
 from typing import Any
 
+from bleak.exc import BleakError
+
 from godox_mesh_bt.client import GodoxMeshClient
 from godox_mesh_bt.controller import REQUEST_OPCODE, GodoxController
 from godox_mesh_bt.crypto import build_vendor_access_payload, pack_proxy_network_pdu
 from godox_mesh_bt.logging_utils import configure_logging
 from godox_mesh_bt.inspector import InspectionResult, inspect_device
-from godox_mesh_bt.protocol import build_v2_command, validate_brightness, validate_cct
+from godox_mesh_bt.protocol import build_v2_command, split_brightness, validate_cct
 from godox_mesh_bt.provisioning import ProvisioningSession
-from godox_mesh_bt.scanner import DiscoveredDevice, scan, scan_unprovisioned
+from godox_mesh_bt.scanner import DiscoveredDevice, is_mesh_node, scan, scan_unprovisioned
 from godox_mesh_bt.state import MeshState, import_mesh_state, resolve_mesh_state_path, save_default_mesh_state
 
 logger = logging.getLogger(__name__)
@@ -35,6 +37,10 @@ logger = logging.getLogger(__name__)
 
 ScanFn = Callable[..., Coroutine[Any, Any, list[DiscoveredDevice]]]
 InspectFn = Callable[[str], Coroutine[Any, Any, InspectionResult]]
+
+
+class NoDeviceError(ValueError):
+    """Raised when no single device can be picked without ``--device``."""
 
 
 class MeshStateNotFoundError(FileNotFoundError):
@@ -90,9 +96,12 @@ def main(
 
     # Fail fast: validate brightness and cct before any Bluetooth or state work
     if args.command == "set":
+        if args.brightness is None and args.cct is None:
+            print("Error: give --brightness, --cct or both", file=sys.stderr)
+            return 2
         try:
             if args.brightness is not None:
-                validate_brightness(int(args.brightness))
+                split_brightness(args.brightness)
             if args.cct is not None:
                 validate_cct(args.cct)
         except ValueError as error:
@@ -121,6 +130,12 @@ def main(
     except MeshStateNotFoundError as error:
         print(str(error), file=sys.stderr)
         return 2
+    except NoDeviceError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    except (BleakError, OSError, TimeoutError, asyncio.TimeoutError) as error:
+        print(f"Error: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
 
     parser.print_help()
     return 2
@@ -135,24 +150,34 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="godox-mesh", parents=[verbose_parent])
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    scan_parser = subparsers.add_parser("scan", parents=[subcommand_verbose_parent])
+    scan_parser = subparsers.add_parser(
+        "scan", parents=[subcommand_verbose_parent], help="List nearby Bluetooth devices, likely Godox first"
+    )
     scan_parser.add_argument("--timeout", type=float, default=5.0)
 
-    inspect_parser = subparsers.add_parser("inspect", parents=[subcommand_verbose_parent])
+    inspect_parser = subparsers.add_parser(
+        "inspect", parents=[subcommand_verbose_parent], help="List a device's GATT services"
+    )
     inspect_parser.add_argument("device", nargs="?")
     inspect_parser.add_argument("--format", choices=["json", "markdown"], default="json")
 
-    setup_parser = subparsers.add_parser("setup", parents=[subcommand_verbose_parent])
+    setup_parser = subparsers.add_parser(
+        "setup", parents=[subcommand_verbose_parent], help="Import mesh state, or explain how to get it"
+    )
     setup_parser.add_argument("--import", dest="import_path", help="Import mesh state JSON or telink_shared.xml")
     setup_parser.add_argument("--timeout", type=float, default=5.0)
 
-    raw_parser = subparsers.add_parser("raw", parents=[subcommand_verbose_parent])
+    raw_parser = subparsers.add_parser(
+        "raw", parents=[subcommand_verbose_parent], help="Write raw bytes to a GATT characteristic"
+    )
     raw_parser.add_argument("--device")
     raw_parser.add_argument("--char", required=True)
     raw_parser.add_argument("--hex", required=True)
     raw_parser.add_argument("--response", action="store_true")
 
-    on_parser = subparsers.add_parser("on", parents=[subcommand_verbose_parent])
+    on_parser = subparsers.add_parser(
+        "on", parents=[subcommand_verbose_parent], help="Send the power-on command (FE 00)"
+    )
     on_parser.add_argument("--device")
     on_parser.add_argument("--state", help="Path to mesh state JSON")
     on_parser.add_argument("--dry-run", action="store_true")
@@ -165,7 +190,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _add_mesh_overrides(on_parser)
 
-    off_parser = subparsers.add_parser("off", parents=[subcommand_verbose_parent])
+    off_parser = subparsers.add_parser(
+        "off", parents=[subcommand_verbose_parent], help="Send the power-off command (FE 01)"
+    )
     off_parser.add_argument("--device")
     off_parser.add_argument("--state", help="Path to mesh state JSON")
     off_parser.add_argument("--dry-run", action="store_true")
@@ -178,11 +205,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     _add_mesh_overrides(off_parser)
 
-    set_parser = subparsers.add_parser("set", parents=[subcommand_verbose_parent])
+    set_parser = subparsers.add_parser(
+        "set",
+        parents=[subcommand_verbose_parent],
+        help="Set brightness and colour temperature in one F0 frame",
+    )
     set_parser.add_argument("--device")
     set_parser.add_argument("--state", help="Path to mesh state JSON")
-    set_parser.add_argument("--brightness", type=float, help="Brightness percent (0-100)")
-    set_parser.add_argument("--cct", type=int, help="CCT in Kelvin; the accepted range is per-model (1800-10000 across the range)")
+    set_parser.add_argument(
+        "--brightness",
+        type=float,
+        help="Brightness percent (0-100); left out, 100 is sent, as one frame carries both",
+    )
+    set_parser.add_argument(
+        "--cct",
+        type=int,
+        help="CCT in Kelvin, per-model range (1800-10000 across the range); left out, 5600 is sent",
+    )
     set_parser.add_argument("--dry-run", action="store_true")
     set_parser.add_argument(
         "--seq-bump",
@@ -216,20 +255,28 @@ def _build_parser() -> argparse.ArgumentParser:
     provision_parser.add_argument("--address", help="BLE address (skip scan if provided)")
     provision_parser.add_argument("--net-key", dest="net_key", help="Network key hex (default: random)")
     provision_parser.add_argument("--app-key", dest="app_key", help="App key hex (default: random)")
-    provision_parser.add_argument("--node-addr", dest="node_addr", type=int, default=2)
+    provision_parser.add_argument("--node-addr", dest="node_addr", type=_parse_int_auto, default=2)
     provision_parser.add_argument("--output", default="mesh_state.json")
+    provision_parser.add_argument(
+        "--force", action="store_true", help="Overwrite --output if it exists (its keys are lost)"
+    )
     provision_parser.add_argument("--timeout", type=float, default=10.0)
 
     return parser
 
 
 def _add_mesh_overrides(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--network-key")
-    parser.add_argument("--app-key")
-    parser.add_argument("--provisioner-address", type=_parse_int_auto)
-    parser.add_argument("--node-address", type=_parse_int_auto)
-    parser.add_argument("--sequence-number", type=_parse_int_auto)
-    parser.add_argument("--iv-index", type=_parse_int_auto)
+    group = parser.add_argument_group(
+        "one-off overrides",
+        "Used for this run only, never written to the mesh state file; only the "
+        "sequence numbers the run uses are saved back, and never lower than the file's.",
+    )
+    group.add_argument("--network-key")
+    group.add_argument("--app-key")
+    group.add_argument("--provisioner-address", type=_parse_int_auto)
+    group.add_argument("--node-address", type=_parse_int_auto)
+    group.add_argument("--sequence-number", type=_parse_int_auto)
+    group.add_argument("--iv-index", type=_parse_int_auto)
 
 def _parse_int_auto(value: str) -> int:
     try:
@@ -291,9 +338,14 @@ async def _ensure_device(args: argparse.Namespace, scan_fn: ScanFn) -> str:
 
     print("No device specified, scanning...", file=sys.stderr)
     devices = await scan_fn(timeout=5.0)
-    godox_devices = [d for d in devices if d.likely_godox]
+    # Only a device that advertises like a mesh light is picked unasked: the
+    # model-id signal alone matches other brands' adverts (see is_mesh_node).
+    godox_devices = [d for d in devices if d.likely_godox and is_mesh_node(d)]
     if not godox_devices:
-        raise ValueError("No Godox devices found. Please specify --device.")
+        raise NoDeviceError("No Godox mesh light found. Please specify --device.")
+    if len(godox_devices) > 1:
+        found = ", ".join(f"{d.name} ({d.address})" for d in godox_devices)
+        raise NoDeviceError(f"Several likely Godox devices found ({found}); pick one with --device.")
 
     selected = godox_devices[0]
     print(f"Found {selected.name} ({selected.address})", file=sys.stderr)
@@ -329,9 +381,19 @@ async def _get_controller(args: argparse.Namespace, scan_fn: ScanFn) -> GodoxCon
         bumped.save(state_path)
         logger.info("sequence number bumped by %d to %d", seq_bump, bumped.sequence_number)
 
-    controller = GodoxController(device, state_path)
+    file_state = MeshState.load(state_path)
+    effective = _apply_mesh_overrides(file_state, args)
+    if effective == file_state:
+        controller = GodoxController(device, state_path)
+    else:
+        # Overrides are for this run: the file keeps its keys and addresses,
+        # and gets back only the sequence numbers used, never a lower one.
+        def save_sequence(state: MeshState) -> None:
+            stored = MeshState.load(state_path)
+            if state.sequence_number > stored.sequence_number:
+                dataclasses.replace(stored, sequence_number=state.sequence_number).save(state_path)
 
-    controller.state = _apply_mesh_overrides(controller.state, args)
+        controller = GodoxController(device, state=effective, state_writer=save_sequence)
 
     print(f"Using controller for {controller.address} with sequence {controller.state.sequence_number}", file=sys.stderr)
     return controller
@@ -353,11 +415,10 @@ def _apply_mesh_overrides(state: MeshState, args: argparse.Namespace) -> MeshSta
         )
         node_address = 0x0002
 
-    return MeshState(
+    return dataclasses.replace(
+        state,
         network_key=state.network_key if args.network_key is None else args.network_key,
         app_key=state.app_key if args.app_key is None else args.app_key,
-        device_key=state.device_key,
-        device_address=state.device_address,
         provisioner_address=state.provisioner_address
         if args.provisioner_address is None
         else args.provisioner_address,
@@ -449,11 +510,8 @@ def _control_v2_parts(args: argparse.Namespace) -> tuple[int, int, bytes]:
 
     final_brightness = args.brightness if args.brightness is not None else 100.0
     final_cct = args.cct if args.cct is not None else 5600
-    validate_brightness(int(final_brightness))
+    percent, brightness_point = split_brightness(final_brightness)
     validate_cct(final_cct)
-    percent = int(final_brightness)
-    brightness_point = int(round((final_brightness - percent) * 10))
-    brightness_point = max(0, min(9, brightness_point))
     temp = final_cct // 100
     return 0xF0, brightness_point, bytes([percent, temp, 50, 0, 0])
 
@@ -477,12 +535,14 @@ def _raw(args: argparse.Namespace, scan_fn: ScanFn, client_factory: Callable[[st
 
 def _cmd_rebind(args: argparse.Namespace, scan_fn: ScanFn) -> int:
     async def _do_rebind() -> None:
-        device = await _ensure_device(args, scan_fn)
         state_path = resolve_mesh_state_path(args.state)
         if state_path is None:
             raise MeshStateNotFoundError(_missing_state_message())
         if not state_path.exists():
             raise MeshStateNotFoundError(_missing_state_message())
+        if not args.device:
+            args.device = MeshState.load(state_path).device_address or None
+        device = await _ensure_device(args, scan_fn)
 
         seq_bump = getattr(args, "seq_bump", 0)
         if seq_bump > 0:
@@ -492,19 +552,47 @@ def _cmd_rebind(args: argparse.Namespace, scan_fn: ScanFn) -> int:
             logger.info("sequence number bumped by %d to %d", seq_bump, bumped.sequence_number)
 
         print(f"Using controller for {device}", file=sys.stderr)
-        async with GodoxController(device, state_path) as controller:
-            await controller.rebind()
+        # rebind() opens its own config connection; connecting here first would
+        # hold the proxy link, the light would stop advertising, and the second
+        # connect would fail with "device not found".
+        await GodoxController(device, state_path).rebind()
 
     asyncio.run(_do_rebind())
     return 0
 
 
-def _cmd_provision(args: argparse.Namespace) -> int:
-    import dataclasses
-    import os
+def _parse_key(value: str | None, flag: str) -> bytes | None:
+    """A 16-byte key from hex, or None if not given; ValueError naming *flag* otherwise."""
+    if value is None:
+        return None
+    try:
+        key = bytes.fromhex(value)
+    except ValueError:
+        key = b""
+    if len(key) != 16:
+        raise ValueError(f"{flag} must be 32 hexadecimal characters (16 bytes)")
+    return key
 
-    net_key = bytes.fromhex(args.net_key) if args.net_key else os.urandom(16)
-    app_key = bytes.fromhex(args.app_key) if args.app_key else os.urandom(16)
+
+def _cmd_provision(args: argparse.Namespace) -> int:
+    import os
+    from pathlib import Path
+
+    # Everything that can be wrong is checked before the light is touched:
+    # after provisioning, a failure would lose the device key.
+    try:
+        net_key = _parse_key(args.net_key, "--net-key") or os.urandom(16)
+        app_key = _parse_key(args.app_key, "--app-key") or os.urandom(16)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if Path(args.output).exists() and not args.force:
+        print(
+            f"Error: {args.output} exists and holds a network's keys; "
+            "choose another --output, or pass --force to overwrite it",
+            file=sys.stderr,
+        )
+        return 2
 
     async def _run() -> None:
         address = args.address

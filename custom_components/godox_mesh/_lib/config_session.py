@@ -9,8 +9,9 @@ two Config Server messages over the Mesh Proxy connection to bind the app key:
 2. **Config Model App Bind** (opcode ``0x803D``) — binds the key to the
    Telink vendor model (CompanyID ``0x0211``, ModelID ``0x0000``).
 
-Both messages are encrypted with the **device key** (unicast path, TTL=0,
-dst=``node_address``).  The device must already be on the Mesh Proxy Service
+Both messages are encrypted with the **device key** (unicast, TTL 10,
+dst=``node_address``). AppKey Add is 20 bytes of access payload, too long for
+one network PDU, so it goes out segmented (two segments).  The device must already be on the Mesh Proxy Service
 (UUID ``0x1828``) advertising its network ID beacon before calling
 :meth:`ConfigSession.run`.
 
@@ -21,9 +22,13 @@ Data path
     Provisioner                         Device
     -----------                         ------
     Config AppKey Add (access PDU) →
-                                 ←      Config AppKey Status (ACK, logged)
+                                 ←      Config AppKey Status
     Config Model App Bind         →
-                                 ←      Config Model App Status (ACK, logged)
+                                 ←      Config Model App Status
+
+A status that reports a failure raises :class:`ConfigFailed`. A status that
+does not arrive is not an error: the proxy's filter is never set up here, so
+it may pass nothing back, and the session goes on after a short wait.
 
 Examples
 --------
@@ -47,13 +52,29 @@ from .config import (
     build_config_app_key_add,
     build_config_model_app_bind,
 )
-from .crypto import pack_proxy_device_key_pdu
+from .crypto import (
+    decrypt_device_key_pdu,
+    decrypt_network_pdu,
+    deobfuscate,
+    k2,
+    pack_proxy_device_key_pdus,
+)
 from .state import MeshState
 
 logger = logging.getLogger(__name__)
 
 PROXY_DATA_IN_UUID = "00002add-0000-1000-8000-00805f9b34fb"
 PROXY_DATA_OUT_UUID = "00002ade-0000-1000-8000-00805f9b34fb"
+
+#: Seconds to wait for each Config status before going on without it.
+STATUS_TIMEOUT = 1.0
+#: Config AppKey Status and Config Model App Status opcodes.
+APP_KEY_STATUS = bytes.fromhex("8003")
+MODEL_APP_STATUS = bytes.fromhex("803e")
+
+
+class ConfigFailed(Exception):
+    """The node answered a Config message with a failure status."""
 
 
 class ConfigSession:
@@ -90,6 +111,9 @@ class ConfigSession:
         self.address = address
         self._state = state
         self._client_factory = client_factory or BleakClient
+        #: Status code per Config status opcode, as the node answered.
+        self._statuses: dict[bytes, int] = {}
+        self._status_event = asyncio.Event()
 
     @property
     def final_state(self) -> MeshState:
@@ -118,20 +142,23 @@ class ConfigSession:
         Returns
         -------
         MeshState
-            Mesh state advanced past the two config PDUs that were sent.
+            Mesh state advanced past every PDU that was sent (each segment
+            counts one).
 
         Raises
         ------
         BleakError
             If BLE connection or characteristic access fails.
+        ConfigFailed
+            If the node answers either message with a failure status.
         """
         async with self._client_factory(self.address) as client:
             await client.start_notify(PROXY_DATA_OUT_UUID, self._on_notify)
             try:
                 await self._send_app_key_add(client)
-                await asyncio.sleep(0.3)
+                await self._await_status(APP_KEY_STATUS, "AppKey Add")
                 await self._send_model_app_bind(client)
-                await asyncio.sleep(0.3)
+                await self._await_status(MODEL_APP_STATUS, "Model App Bind")
             finally:
                 try:
                     await client.stop_notify(PROXY_DATA_OUT_UUID)
@@ -139,8 +166,55 @@ class ConfigSession:
                     pass
         return self._state
 
-    def _on_notify(self, _handle: int, data: bytearray) -> None:
+    def _on_notify(self, _characteristic: object, data: bytearray) -> None:
         logger.debug("config ← device: %s", data.hex())
+        access = self._decrypt_from_node(bytes(data))
+        if access is None or len(access) < 3:
+            return
+        opcode, status = access[:2], access[2]
+        if opcode in (APP_KEY_STATUS, MODEL_APP_STATUS):
+            self._statuses[opcode] = status
+            self._status_event.set()
+
+    def _decrypt_from_node(self, proxy_pdu: bytes) -> bytes | None:
+        """The access payload of an unsegmented device-key message from the node, or None."""
+        if not proxy_pdu or proxy_pdu[0] != 0x00:
+            return None
+        state = self._state
+        try:
+            _, enc_key, priv_key = k2(bytes.fromhex(state.network_key))
+            deobf = deobfuscate(proxy_pdu[1:], priv_key, state.iv_index)
+            if deobf[1] & 0x80:
+                return None  # a transport control message, such as a Segment Acknowledgment
+            dst, lower = decrypt_network_pdu(deobf, enc_key, state.iv_index)
+            src = int.from_bytes(deobf[5:7], "big")
+            if src != state.node_address or not lower or lower[0] & 0xC0:
+                return None  # another node, segmented, or application-key
+            seq = int.from_bytes(deobf[2:5], "big")
+            return decrypt_device_key_pdu(
+                lower, bytes.fromhex(state.device_key), state.iv_index, seq, src, dst
+            )
+        except Exception:  # noqa: BLE001 - notifications are untrusted input
+            return None
+
+    async def _await_status(self, opcode: bytes, label: str) -> None:
+        """Wait for the status answering *label*; raise if it reports a failure."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + STATUS_TIMEOUT
+        while opcode not in self._statuses:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                logger.info("config: no status for %s; going on", label)
+                return
+            self._status_event.clear()
+            try:
+                await asyncio.wait_for(self._status_event.wait(), remaining)
+            except (TimeoutError, asyncio.TimeoutError):
+                continue
+        status = self._statuses[opcode]
+        if status != 0:
+            raise ConfigFailed(f"{label} was rejected with status 0x{status:02x}")
+        logger.info("config: %s accepted", label)
 
     async def _send_config_pdu(self, client: BleakClient, access_payload: bytes) -> None:
         """Encrypt *access_payload* with the device key and write it as a proxy PDU.
@@ -153,7 +227,7 @@ class ConfigSession:
             Unencrypted Config Server access-layer payload.
         """
         state = self._state
-        proxy_pdu = pack_proxy_device_key_pdu(
+        proxy_pdus = pack_proxy_device_key_pdus(
             access_payload=access_payload,
             net_key=bytes.fromhex(state.network_key),
             device_key=bytes.fromhex(state.device_key),
@@ -162,9 +236,10 @@ class ConfigSession:
             src=state.provisioner_address,
             dst=state.node_address,
         )
-        self._state = state.next_sequence()
-        logger.info("config → device: %s", proxy_pdu.hex())
-        await client.write_gatt_char(PROXY_DATA_IN_UUID, proxy_pdu, response=False)
+        for proxy_pdu in proxy_pdus:
+            self._state = self._state.next_sequence()
+            logger.info("config → device: %s", proxy_pdu.hex())
+            await client.write_gatt_char(PROXY_DATA_IN_UUID, proxy_pdu, response=False)
 
     async def _send_app_key_add(self, client: BleakClient) -> None:
         payload = build_config_app_key_add(

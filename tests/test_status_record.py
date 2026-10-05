@@ -1,9 +1,13 @@
-"""Status readback against the record selector the hardware actually answers.
+"""Status readback against the record selector the hardware answers.
 
-Verified on an SL200III Bi: a status request must select the A0 record with the
-end byte. A request with the padding end byte (0xFF) gets no reply at all, which
-is what made an earlier investigation wrongly conclude readback was impossible.
+The end byte selects which record the Bluetooth chip returns (RB-05). An end
+byte it does not recognise, such as the 0xFF padding, returns the previous reply
+again (RB-07) -- which is what made an earlier investigation, seeing stale data,
+wrongly conclude readback was impossible.
 """
+
+# derives-from: RB-05 @e43ecad1bf
+# derives-from: RB-07 @b15d1f8eda
 
 from __future__ import annotations
 
@@ -19,19 +23,22 @@ def test_status_request_selects_the_a0_record() -> None:
     assert build_status_request().hex() == "fd01ffffffffa095"
 
 
-def test_status_ack_stops_retransmission() -> None:
-    """The light retransmits a reply until acknowledged."""
+# derives-from: TR-02 @cd25b95d1e
+def test_status_ack_frame() -> None:
+    """The E0 frame the Bluetooth chip sends the MCU; the phone never needs it (TR-02)."""
     assert build_status_ack(0xA0).hex() == "e0a0ffffffffffa7"
 
 
-def test_command_echo_frame_reports_trustworthy_cct() -> None:
-    """A reply written by a command echo carries both brightness and CCT.
+# derives-from: RB-03 @2dfd4353aa
+def test_a_command_echo_is_a_copy_of_the_command_not_a_report() -> None:
+    """The MCU's echo of an F0 command matches it by construction (RB-03).
 
-    Captured from hardware after commanding 100% / 6500K.
+    Captured after commanding 100% / 6500K. It keeps the command's tail
+    (curve, tint, tenths), so it is not the light's report of its state.
     """
     status = parse_status_response(bytes.fromhex("a06441320000000c"))
-    assert status.brightness == 100
-    assert status.cct == 6500
+    assert (status.brightness, status.cct) == (100, 6500)
+    assert not status.is_report
 
 
 def test_panel_written_frame_still_reports_brightness() -> None:
@@ -74,14 +81,17 @@ def test_colour_temperature_is_reported_as_received() -> None:
         "a06441320000000c": 6500,  # SL200III Bi, commanded
         "a0141e320000006e": 3000,  # SL200III Bi, commanded
         "a04d3800ffff01f0": 5600,  # SL200III Bi, panel -- not its real setting
-        "a0191f32ffff0358": 3100,  # SL60II Bi, commanded
-        "a01f4132ffff03dd": 6500,  # SL60II Bi, panel -- accurate
+        # Two older captures recorded as SL60II Bi. Their ``ff ff 03`` tail was
+        # never seen in the 2026-09-22 SL60II Bi record (reports end ``ff ff
+        # 01``), so their provenance is uncertain; they stay as parse fixtures.
+        "a0191f32ffff0358": 3100,
+        "a01f4132ffff03dd": 6500,
     }
     for frame, cct in captured.items():
         assert parse_status_response(bytes.fromhex(frame)).cct == cct, frame
 
 
-def test_brightness_is_accurate_on_every_captured_frame() -> None:
-    """Brightness tracked the light on both models, commanded or panel-set."""
+def test_brightness_is_parsed_from_every_captured_frame() -> None:
+    """Brightness is byte 1 of the record, whatever wrote it."""
     assert parse_status_response(bytes.fromhex("a04d3800ffff01f0")).brightness == 77
     assert parse_status_response(bytes.fromhex("a01f4132ffff03dd")).brightness == 31

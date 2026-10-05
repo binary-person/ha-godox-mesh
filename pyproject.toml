@@ -1,31 +1,18 @@
+# The library is not published on its own: it ships vendored inside the Home
+# Assistant integration (custom_components/godox_mesh/_lib, scripts/vendor_lib.py),
+# whose manifest.json carries the release version. This file only sets up the
+# development environment, the CLI and the tools; the version follows the
+# integration's.
 [project]
 name = "godox-mesh-bt"
-version = "1.0.0"
+version = "0.3.0"
 description = "Python BLE library and CLI for Godox Bluetooth Mesh LED lights"
-readme = "README.md"
-license = {text = "MIT"}
 requires-python = ">=3.10"
-authors = [{name = "Matt Harrison"}]
-keywords = ["godox", "bluetooth", "ble", "mesh", "led", "lighting"]
-classifiers = [
-  "Development Status :: 5 - Production/Stable",
-  "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.14",
-  "Topic :: Home Automation",
-  "Topic :: System :: Hardware",
-]
+classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "bleak>=3.0.2",
     "cryptography>=47.0.0",
 ]
-
-[project.urls]
-Homepage = "https://github.com/binary-person/ha-godox-mesh"
-Repository = "https://github.com/binary-person/ha-godox-mesh"
-"Bug Tracker" = "https://github.com/binary-person/ha-godox-mesh/issues"
-"Upstream" = "https://github.com/mattharrison/godox-ul60bi-bt"
 
 [project.scripts]
 godox-mesh = "godox_mesh_bt.cli:run"
@@ -54,6 +41,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "capstone>=5.0.9",
     "prek>=0.3.11",
     "pytest>=9.0.3",
     "pytest-asyncio",

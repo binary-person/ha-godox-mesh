@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-ARTIFACTS = Path(__file__).resolve().parents[1] / "reverse-artifacts"
+ARTIFACTS = Path(__file__).resolve().parents[1] / "ir"
 MEASUREMENTS = ARTIFACTS / "firmware-measurements.json"
 COVERAGE = ARTIFACTS / "firmware-coverage.json"
 CATALOGUE = ARTIFACTS / "product-catalogue.json"
@@ -33,6 +33,9 @@ pytestmark = pytest.mark.skipif(
     not (MEASUREMENTS.exists() and COVERAGE.exists() and CATALOGUE.exists()),
     reason="research artifacts not present",
 )
+
+
+REPO = Path(__file__).resolve().parents[1]
 
 
 def _load() -> tuple[dict, dict, dict]:
@@ -56,7 +59,7 @@ def test_mcu_versions_match_the_firmware_catalogue() -> None:
     ]
     assert not stale, (
         "firmware-measurements.json disagrees with firmware-coverage.json -- "
-        "re-run reverse-artifacts/analyse_firmware.py:\n  " + "\n  ".join(stale)
+        "re-run scripts/analyse_firmware.py:\n  " + "\n  ".join(stale)
     )
 
 
@@ -66,8 +69,39 @@ def test_bluetooth_versions_match_the_firmware_catalogue() -> None:
 
     for entry in measurements["bt"]:
         name = entry["file"].split("/")[-1]
-        if name in published:
-            assert entry.get("versionCode") == published[name], name
+        assert name in published, f"{name} is measured but not in the firmware catalogue"
+        assert entry.get("versionCode") == published[name], name
+
+
+def test_the_mcu_image_sets_agree_or_the_difference_is_recorded() -> None:
+    """Both artifacts hold 59 MCU entries, but not the same 59.
+
+    Joins elsewhere skip entries missing from the other side, so without this
+    a drift between what the API serves and what was analysed passes silently.
+    """
+    measurements, coverage, _ = _load()
+    families = json.loads((REPO / "docs" / "firmware" / "mcu-families.json").read_text())
+    diff = families["set_differences"]
+    measured = {e["radioId"] for e in measurements["mcu"]}
+    served = {e["radioId"] for e in coverage["mcu"]}
+    assert served - measured == set(diff["in_coverage_only"])
+    assert measured - served == set(diff["in_measurements_only"])
+    assert measured == set(families["images"])
+
+
+def test_sizes_agree_or_the_difference_is_recorded() -> None:
+    measurements, coverage, _ = _load()
+    families = json.loads((REPO / "docs" / "firmware" / "mcu-families.json").read_text())
+    recorded = {d["radioId"] for d in families["vendor_discrepancies"]}
+    served = {e["radioId"]: e for e in coverage["mcu"]}
+    bad = [
+        f"{m['radioId']}: measured {m['size']}, API says {served[m['radioId']]['fileSizeBytes']}"
+        for m in measurements["mcu"]
+        if m["radioId"] in served
+        and m["size"] != served[m["radioId"]]["fileSizeBytes"]
+        and m["radioId"] not in recorded
+    ]
+    assert not bad, "\n".join(bad)
 
 
 def test_product_names_match_the_product_catalogue() -> None:

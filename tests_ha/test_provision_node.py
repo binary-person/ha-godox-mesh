@@ -20,21 +20,19 @@ from custom_components.godox_mesh.const import (
     DOMAIN,
     MESH_PROVISIONING_SERVICE_UUID,
 )
-from custom_components.godox_mesh._lib import MeshState
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from tests_ha.conftest import ADDRESS, MESH_STATE
+from tests_ha.conftest import ADDRESS, MESH_STATE, NEW_DEVICE_KEY
 
 BLE_PATH = "custom_components.godox_mesh.bluetooth.async_ble_device_from_address"
 DISCOVERY_PATH = (
     "custom_components.godox_mesh.config_flow.async_discovered_service_info"
 )
 NEW_LIGHT = "22:33:44:55:66:77"
-NEW_DEVICE_KEY = "bb" * 16
 
 
 def _unprovisioned(
@@ -105,51 +103,6 @@ async def loaded_entry(hass: HomeAssistant, fake_ble) -> MockConfigEntry:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     return entry
-
-
-@pytest.fixture
-def capture_sessions():
-    """Record what the provisioning and binding sessions were given."""
-    seen: dict = {"provision": None, "bind": None, "order": []}
-
-    async def fake_provision(self):
-        seen["provision"] = {
-            "address": self.address,
-            "net_key": self.net_key.hex(),
-            "unicast_address": self.unicast_address,
-            "iv_index": self.iv_index,
-            "provisioner_address": self.provisioner_address,
-        }
-        seen["order"].append("provision")
-        return MeshState(
-            network_key=self.net_key.hex(),
-            app_key="00" * 16,
-            device_key=NEW_DEVICE_KEY,
-            provisioner_address=self.provisioner_address,
-            node_address=self.unicast_address,
-            sequence_number=1,
-            iv_index=self.iv_index,
-        )
-
-    async def fake_bind(self):
-        seen["bind"] = {
-            "address": self.address,
-            "app_key": self._state.app_key,
-            "device_key": self._state.device_key,
-            "node_address": self._state.node_address,
-            "sequence_number": self._state.sequence_number,
-        }
-        seen["order"].append("bind")
-        return self._state.next_sequence(2)
-
-    with (
-        patch(
-            "custom_components.godox_mesh.mesh.ProvisioningSession.run",
-            fake_provision,
-        ),
-        patch("custom_components.godox_mesh.mesh.ConfigSession.run", fake_bind),
-    ):
-        yield seen
 
 
 async def _run_provision_flow(
@@ -363,6 +316,16 @@ async def test_provisioning_failure_is_reported(
     assert len(loaded_entry.options[CONF_NODES]) == 1
 
 
+def _entry_with(nodes: list[dict]) -> MockConfigEntry:
+    """An entry holding *nodes*, on a mesh whose provisioner is 0x0001."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=ADDRESS,
+        data={CONF_ADDRESS: ADDRESS, CONF_MESH: dict(MESH_STATE)},
+        options={CONF_NODES: nodes},
+    )
+
+
 def test_allocator_skips_a_nodes_full_element_span() -> None:
     """A three-element light must not have the next light land on its elements.
 
@@ -378,9 +341,10 @@ def test_allocator_skips_a_nodes_full_element_span() -> None:
 
     # one three-element light at 0x0002 occupies 0x0002-0x0004
     nodes = [{CONF_NODE_ADDRESS: 2, CONF_NUM_ELEMENTS: 3}]
-    taken = _occupied_addresses(nodes)
+    taken = _occupied_addresses(_entry_with(nodes))
 
-    assert taken == {2, 3, 4}
+    # the provisioner's own address, 0x0001, is taken too
+    assert taken == {1, 2, 3, 4}
     assert _next_free_node_address(taken) == 6
 
 
@@ -389,7 +353,7 @@ def test_allocator_defaults_when_a_node_predates_the_element_count() -> None:
     from custom_components.godox_mesh.config_flow import _occupied_addresses
     from custom_components.godox_mesh.const import CONF_NODE_ADDRESS
 
-    assert _occupied_addresses([{CONF_NODE_ADDRESS: 2}]) == {2, 3}
+    assert _occupied_addresses(_entry_with([{CONF_NODE_ADDRESS: 2}])) == {1, 2, 3}
 
 
 def test_allocator_handles_a_single_element_node() -> None:
@@ -400,7 +364,7 @@ def test_allocator_handles_a_single_element_node() -> None:
     )
     from custom_components.godox_mesh.const import CONF_NODE_ADDRESS, CONF_NUM_ELEMENTS
 
-    taken = _occupied_addresses([{CONF_NODE_ADDRESS: 2, CONF_NUM_ELEMENTS: 1}])
+    taken = _occupied_addresses(_entry_with([{CONF_NODE_ADDRESS: 2, CONF_NUM_ELEMENTS: 1}]))
 
-    assert taken == {2}
+    assert taken == {1, 2}
     assert _next_free_node_address(taken, num_elements=1) == 3

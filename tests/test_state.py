@@ -356,3 +356,53 @@ def test_audit_mesh_state_reports_stale_or_changed_state() -> None:
         "iv_index": "mismatch",
         "sequence_number": "current_behind",
     }
+
+
+def test_advancing_the_sequence_keeps_every_other_field() -> None:
+    import dataclasses
+
+    from godox_mesh_bt.state import MeshState
+
+    state = MeshState("00" * 16, "11" * 16, 1, 2, 7, 0, device_key="aa" * 16, num_elements=3)
+    assert state.next_sequence(2) == dataclasses.replace(state, sequence_number=9)
+
+
+def test_the_sequence_number_cannot_pass_24_bits() -> None:
+    import pytest
+
+    from godox_mesh_bt.state import MeshState
+
+    with pytest.raises(ValueError, match="IV Index"):
+        MeshState("00" * 16, "11" * 16, 1, 2, 0xFFFFFF, 0).next_sequence()
+
+
+def test_keys_must_be_hex() -> None:
+    import pytest
+
+    from godox_mesh_bt.state import MeshState
+
+    with pytest.raises(ValueError, match="network_key"):
+        MeshState("zz" * 16, "11" * 16, 1, 2, 7, 0)
+    with pytest.raises(ValueError, match="app_key"):
+        MeshState("00" * 16, "1g" * 16, 1, 2, 7, 0)
+
+
+def test_saving_is_atomic_and_private(tmp_path) -> None:
+    import os
+    import stat
+    from unittest.mock import patch
+
+    import pytest
+
+    from godox_mesh_bt.state import MeshState
+
+    path = tmp_path / "mesh_state.json"
+    MeshState("00" * 16, "11" * 16, 1, 2, 7, 0).save(path)
+    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+
+    # A failure mid-write leaves the previous file whole.
+    with patch("godox_mesh_bt.state.os.replace", side_effect=OSError("disk full")), \
+         pytest.raises(OSError):
+        MeshState("00" * 16, "11" * 16, 1, 2, 8, 0).save(path)
+    assert MeshState.load(path).sequence_number == 7
+    assert [p.name for p in tmp_path.iterdir()] == ["mesh_state.json"]

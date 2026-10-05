@@ -75,6 +75,15 @@ def main() -> int:
     rb = [t for _, _, t in dis.disasm(patched, site_rb, 24)]
     check("readback forwards to enqueue", f"tjl 0x{c['enqueue']:05x}" in rb)
     check("readback returns to detour+4", f"tjl 0x{c['fd_detour']+4:05x}" in rb)
+    # The enqueue call clobbers r0-r3. The replayed instruction reads the
+    # request buffer through its base register; if that is one of r0-r3 it must
+    # be set again between the call and the replay (LK8720: `tmov r2, sp`).
+    replayed = next(t for _, _, t in dis.disasm(stock, c["fd_detour"], 2))
+    base = re.search(r"\[(r\d)", replayed).group(1)
+    call = rb.index(f"tjl 0x{c['enqueue']:05x}")
+    after = rb[call + 1:rb.index(replayed, call)]
+    check(f"replayed `{replayed}` sees {base} intact after the call",
+          int(base[1:]) >= 4 or f"tmov {base}, sp" in after, " / ".join(after) or "nothing between")
 
     # 5. refresh detour + trampoline
     d2 = list(dis.disasm(patched, c["b0_handler"], 4))

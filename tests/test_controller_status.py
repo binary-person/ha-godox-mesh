@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from godox_mesh_bt.client import ProxyClient
 from godox_mesh_bt.controller import (
     RESPONSE_OPCODE,
     StatusTimeout,
@@ -178,3 +179,134 @@ async def test_invalid_effect_and_fan_values_are_rejected(mesh_state) -> None:
         await controller.set_effect(256, brightness=50)
     with pytest.raises(ValueError):
         await controller.set_fan_mode(9)
+
+
+# The controller keeps working when a listener, the link or a caller misbehaves.
+
+REPLY = bytes.fromhex("a00a1b32ffff01f9")
+
+
+async def _answered(controller: GodoxController, state: MeshState):
+    async def answer() -> None:
+        await asyncio.sleep(0)
+        controller._handle_response(status_pdu(state, REPLY))
+
+    task = asyncio.create_task(answer())
+    status = await controller.request_status(timeout=1.0)
+    await task
+    return status
+
+
+async def test_a_heard_listener_that_raises_does_not_lose_the_reply(mesh_state) -> None:
+    controller, _ = connected(mesh_state)
+
+    def broken(_src: int) -> None:
+        raise RuntimeError("listener bug")
+
+    controller.add_heard_listener(broken)
+    assert (await _answered(controller, mesh_state)).brightness == 10
+
+
+async def test_a_status_listener_that_raises_does_not_lose_the_reply(mesh_state) -> None:
+    controller, _ = connected(mesh_state)
+
+    def broken(_src: int, _record: object) -> None:
+        raise RuntimeError("listener bug")
+
+    controller.add_status_listener(broken)
+    assert (await _answered(controller, mesh_state)).brightness == 10
+
+
+async def test_listeners_can_be_removed_more_than_once(mesh_state) -> None:
+    controller, _ = connected(mesh_state)
+    heard: list[int] = []
+    remove_heard = controller.add_heard_listener(heard.append)
+    remove_status = controller.add_status_listener(lambda _s, _r: None)
+    remove_heard()
+    remove_heard()
+    remove_status()
+    remove_status()
+    controller._handle_response(status_pdu(mesh_state, REPLY))
+    assert heard == []
+
+
+def test_one_failing_notification_callback_does_not_starve_the_others() -> None:
+    seen: list[bytes] = []
+    callbacks: list = []
+    fake = MagicMock()
+    fake.is_connected = True
+    fake.connect = AsyncMock()
+
+    async def start_notify(_uuid, callback) -> None:
+        callbacks.append(callback)
+
+    fake.start_notify = AsyncMock(side_effect=start_notify)
+    proxy = ProxyClient("AA:BB", client_factory=lambda _a: fake)
+
+    def broken(_pdu: bytes) -> None:
+        raise RuntimeError("callback bug")
+
+    async def run() -> None:
+        await proxy.connect()
+        await proxy.start_notify(broken)
+        await proxy.start_notify(seen.append)
+
+    asyncio.run(run())
+    callbacks[0](None, bytearray(b"\x01"))
+    assert seen == [b"\x01"]
+
+
+async def test_disconnect_after_a_dropped_link_still_releases_the_client(mesh_state) -> None:
+    controller, client = connected(mesh_state)
+    client.disconnect = AsyncMock()
+    client.is_connected = False  # the link dropped
+    await controller.disconnect()
+    client.disconnect.assert_awaited_once()
+
+
+async def test_a_failed_connect_closes_the_link(mesh_state) -> None:
+    client = MagicMock()
+    client.is_connected = False
+
+    async def do_connect() -> None:
+        client.is_connected = True
+
+    client.connect = AsyncMock(side_effect=do_connect)
+    client.start_notify = AsyncMock()
+    client.stop_notify = AsyncMock()
+    client.disconnect = AsyncMock()
+    client.write_gatt_char = AsyncMock(side_effect=OSError("write failed"))
+    controller = GodoxController(
+        "AA:BB", state=mesh_state, client_factory=lambda _a: client, beacon_wait_timeout=0.01
+    )
+    with pytest.raises(OSError):
+        await controller.connect()
+    client.disconnect.assert_awaited_once()
+
+
+async def test_connecting_twice_does_not_handle_each_pdu_twice(mesh_state) -> None:
+    client = MagicMock()
+    client.is_connected = False
+    callbacks: list = []
+
+    async def do_connect() -> None:
+        client.is_connected = True
+
+    async def start_notify(_uuid, callback) -> None:
+        callbacks.append(callback)
+
+    client.connect = AsyncMock(side_effect=do_connect)
+    client.start_notify = AsyncMock(side_effect=start_notify)
+    client.write_gatt_char = AsyncMock()
+    controller = GodoxController(
+        "AA:BB",
+        state=mesh_state,
+        client_factory=lambda _a: client,
+        beacon_wait_timeout=0.01,
+        proxy_config_ack_timeout=0.01,
+    )
+    await controller.connect()
+    writes = client.write_gatt_char.await_count
+    await controller.connect()
+    assert client.write_gatt_char.await_count == writes
+    assert len(controller._client._callbacks) == 1

@@ -1,0 +1,1218 @@
+{
+ "_note": "The canonical description of the Godox vendor frames. Per-model differences are selections: each command's variant is chosen by one catalogue field (`selector`), and every field uses one encoding from `encodings`. Nothing here is per-model. tests/test_protocol_spec.py encodes every command from this file and asserts the library's builders produce the same bytes; scripts/generate_protocol_tables.py renders docs/consolidated/commands.md from it. The builders do not read this file yet.",
+ "frames": {
+  "V2": "sub-command, data bytes 1-5 (unused ones 0xFF), end byte 6, CRC8 over bytes 0-6 in byte 7",
+  "V3": "sub-command, length = body + 3, body, CRC8 over everything before it"
+ },
+ "encodings": {
+  "percent": "the whole-percent part of a brightness, 0-100",
+  "tenths": "the first decimal digit of a brightness, 0-9",
+  "int_percent": "a brightness truncated to a whole percent, in one byte; the frame carries no tenths byte of its own",
+  "u8": "one byte",
+  "u16be": "two bytes, big-endian",
+  "u16le": "two bytes, little-endian",
+  "kelvin_div100": "colour temperature in hundreds of Kelvin",
+  "gm_plus50": "tint -50..+50 or -100..+100, plus 50, as one byte (two's complement)",
+  "gm_if_tint": "tint as a signed byte on a model with a tint range, else 0",
+  "curve_or_ff": "dimming curve 0-3, in the app's menu order linear, S-curve, exponential, logarithmic; any other value is sent as 0xFF",
+  "xy_u16be": "a CIE 1931 coordinate times 10000, two bytes big-endian",
+  "const": "a fixed byte, given as `value`",
+  "fx_v3_params": "an effect's parameters, in the order `fx_v3` lists them, one byte each; a hue (`option_value` with `option` 1) takes two bytes, big-endian, and a colour temperature in that position is followed by 0xFF"
+ },
+ "selectors": {
+  "effect_version": "catalogue effectVersion",
+  "color_chip_version": "catalogue colorChipVersion",
+  "has_tint": "a non-zero tint range in the catalogue (gm_min/gm_max)",
+  "rgb_display": "catalogue rgbDisplay: 0 eight-bit channels, 1 or 2 sixteen-bit"
+ },
+ "commands": {
+  "cct": {
+   "sub": "0xF0",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "brightness",
+     "at": 1,
+     "encoding": "percent"
+    },
+    {
+     "name": "kelvin",
+     "at": 2,
+     "encoding": "kelvin_div100"
+    },
+    {
+     "name": "gm",
+     "at": 3,
+     "encoding": "gm_plus50"
+    },
+    {
+     "name": "curve",
+     "at": 4,
+     "encoding": "curve_or_ff"
+    },
+    {
+     "name": "gm",
+     "at": 5,
+     "encoding": "gm_if_tint",
+     "selector": "has_tint"
+    },
+    {
+     "name": "brightness",
+     "at": 6,
+     "encoding": "tenths"
+    }
+   ],
+   "builders": [
+    "build_cct_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "docs/firmware/mcu/README.md#dimming-curve-f0-byte-4",
+     "hash": "5b688501eb"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#colour-temperature-and-brightness-limits",
+     "hash": "4a22d46dab"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#polling-around-a-command",
+     "hash": "ee982bf335"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ],
+   "reported_in": [
+    "0xA0"
+   ]
+  },
+  "hsi": {
+   "sub": "0xF1",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "brightness",
+     "at": 1,
+     "encoding": "percent"
+    },
+    {
+     "name": "hue",
+     "at": 2,
+     "encoding": "u16le"
+    },
+    {
+     "name": "saturation",
+     "at": 4,
+     "encoding": "u8"
+    },
+    {
+     "name": "mode",
+     "at": 5,
+     "encoding": "u8"
+    },
+    {
+     "name": "brightness",
+     "at": 6,
+     "encoding": "tenths"
+    }
+   ],
+   "builders": [
+    "build_hsi_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte",
+     "hash": "93a5b7d075"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ],
+   "reported_in": [
+    "0xA1"
+   ]
+  },
+  "rgbw": {
+   "sub": "0xF2",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "brightness",
+     "at": 1,
+     "encoding": "percent"
+    },
+    {
+     "name": "red",
+     "at": 2,
+     "encoding": "u8"
+    },
+    {
+     "name": "green",
+     "at": 3,
+     "encoding": "u8"
+    },
+    {
+     "name": "blue",
+     "at": 4,
+     "encoding": "u8"
+    },
+    {
+     "name": "white",
+     "at": 5,
+     "encoding": "u8"
+    },
+    {
+     "name": "brightness",
+     "at": 6,
+     "encoding": "tenths"
+    }
+   ],
+   "builders": [
+    "build_rgbw_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ],
+   "reported_in": [
+    "0xA2"
+   ]
+  },
+  "effect": {
+   "selector": "effect_version",
+   "variants": {
+    "0": {
+     "sub": "0xF3",
+     "frame": "V2",
+     "fields": [
+      {
+       "name": "brightness",
+       "at": 1,
+       "encoding": "int_percent"
+      },
+      {
+       "name": "symbol",
+       "at": 2,
+       "encoding": "u8"
+      },
+      {
+       "name": "speed",
+       "at": 3,
+       "encoding": "u8"
+      },
+      {
+       "at": 6,
+       "encoding": "const",
+       "value": "0xFF"
+      }
+     ],
+     "note": "the vendor app sends brightness tenths in byte 6 (`F3 bb sy sp FF FF pt cc`); this library sends `FF` there. The one image that acts on `F3`, the UL150Bi II's, reads only bytes 1 and 3"
+    },
+    "1": {
+     "sub": "0xF7",
+     "frame": "V3",
+     "fields": [
+      {
+       "name": "brightness",
+       "encoding": "percent"
+      },
+      {
+       "name": "brightness",
+       "encoding": "tenths"
+      },
+      {
+       "name": "selector",
+       "encoding": "u8",
+       "from": "fx_v3"
+      },
+      {
+       "name": "params",
+       "encoding": "fx_v3_params"
+      }
+     ]
+    }
+   },
+   "builders": [
+    "build_fx_command",
+    "build_effect_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "docs/firmware/mcu/README.md#common-to-every-family",
+     "hash": "8501479613"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#effects",
+     "hash": "7b0ae7eccf"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    },
+    {
+     "target": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+     "hash": "e442efdd94"
+    },
+    {
+     "target": "docs/apk/commands.md#f7-parameters-per-sub-type",
+     "hash": "37a0598748"
+    }
+   ],
+   "reported_in": [
+    "0xA3",
+    "0xA7"
+   ]
+  },
+  "gel": {
+   "selector": "color_chip_version",
+   "variants": {
+    "0": {
+     "sub": "0xF4",
+     "frame": "V2",
+     "fields": [
+      {
+       "name": "brightness",
+       "at": 1,
+       "encoding": "percent"
+      },
+      {
+       "name": "brand",
+       "at": 2,
+       "encoding": "u8"
+      },
+      {
+       "name": "number",
+       "at": 3,
+       "encoding": "u8"
+      },
+      {
+       "at": 4,
+       "encoding": "const",
+       "value": "0x14"
+      },
+      {
+       "at": 5,
+       "encoding": "const",
+       "value": "0x14"
+      },
+      {
+       "name": "brightness",
+       "at": 6,
+       "encoding": "tenths"
+      }
+     ]
+    },
+    "1": {
+     "sub": "0xF8",
+     "frame": "V3",
+     "fields": [
+      {
+       "name": "brightness",
+       "encoding": "percent"
+      },
+      {
+       "name": "brightness",
+       "encoding": "tenths"
+      },
+      {
+       "name": "brand",
+       "encoding": "u8"
+      },
+      {
+       "name": "temp_mode",
+       "encoding": "u8"
+      },
+      {
+       "name": "number",
+       "encoding": "u16be"
+      },
+      {
+       "name": "saturation",
+       "encoding": "u8"
+      },
+      {
+       "name": "hue",
+       "encoding": "u8"
+      }
+     ]
+    },
+    "2+": {
+     "sub": "0xF8",
+     "frame": "V3",
+     "fields": [
+      {
+       "name": "brightness",
+       "encoding": "percent"
+      },
+      {
+       "name": "brightness",
+       "encoding": "tenths"
+      },
+      {
+       "name": "brand",
+       "encoding": "u8"
+      },
+      {
+       "name": "temp_mode",
+       "encoding": "u8"
+      },
+      {
+       "name": "number",
+       "encoding": "u16be"
+      },
+      {
+       "name": "saturation",
+       "encoding": "u8"
+      },
+      {
+       "name": "hue",
+       "encoding": "u8"
+      },
+      {
+       "name": "sub_brand",
+       "encoding": "u8"
+      },
+      {
+       "name": "number",
+       "encoding": "u8"
+      }
+     ]
+    }
+   },
+   "builders": [
+    "build_color_chip_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+     "hash": "f63de2d133"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#gels",
+     "hash": "bb2e7793e0"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+     "hash": "a1f5f59ebb"
+    },
+    {
+     "target": "docs/firmware/mcu/c2.md#lp400r",
+     "hash": "019cf5ff2b"
+    },
+    {
+     "target": "docs/apk/commands.md#catalogue-code-tables",
+     "hash": "4350935c50"
+    }
+   ],
+   "reported_in": [
+    "0xA4",
+    "0xA8"
+   ]
+  },
+  "rgb": {
+   "selector": "rgb_display",
+   "variants": {
+    "1+": {
+     "sub": "0xF9",
+     "frame": "V3",
+     "fields": [
+      {
+       "name": "brightness",
+       "encoding": "percent"
+      },
+      {
+       "name": "brightness",
+       "encoding": "tenths"
+      },
+      {
+       "name": "rgb_type",
+       "encoding": "u8"
+      },
+      {
+       "name": "red",
+       "encoding": "u16be"
+      },
+      {
+       "name": "green",
+       "encoding": "u16be"
+      },
+      {
+       "name": "blue",
+       "encoding": "u16be"
+      },
+      {
+       "name": "extra1",
+       "encoding": "u16be"
+      },
+      {
+       "name": "extra2",
+       "encoding": "u16be"
+      },
+      {
+       "name": "extra3",
+       "encoding": "u16be"
+      }
+     ]
+    },
+    "0": {
+     "sub": "0xF9",
+     "frame": "V3",
+     "fields": [
+      {
+       "name": "brightness",
+       "encoding": "percent"
+      },
+      {
+       "name": "brightness",
+       "encoding": "tenths"
+      },
+      {
+       "name": "rgb_type",
+       "encoding": "u8"
+      },
+      {
+       "name": "red",
+       "encoding": "u8"
+      },
+      {
+       "name": "green",
+       "encoding": "u8"
+      },
+      {
+       "name": "blue",
+       "encoding": "u8"
+      },
+      {
+       "name": "extra1",
+       "encoding": "u8"
+      },
+      {
+       "name": "extra2",
+       "encoding": "u8"
+      },
+      {
+       "name": "extra3",
+       "encoding": "u8"
+      }
+     ],
+     "note": "rgb_type 0 (plain RGBW) uses the rgbw command instead, as the app does"
+    }
+   },
+   "builders": [
+    "build_rgb_wide_command",
+    "build_rgb_ex_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+     "hash": "a1f5f59ebb"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ],
+   "reported_in": [
+    "0xA2",
+    "0xA9"
+   ]
+  },
+  "xy": {
+   "sub": "0xFA",
+   "frame": "V3",
+   "fields": [
+    {
+     "name": "brightness",
+     "encoding": "percent"
+    },
+    {
+     "name": "brightness",
+     "encoding": "tenths"
+    },
+    {
+     "name": "x",
+     "encoding": "xy_u16be"
+    },
+    {
+     "name": "y",
+     "encoding": "xy_u16be"
+    }
+   ],
+   "builders": [
+    "build_xy_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#tp2r-per-command",
+     "hash": "c1dbf26556"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ],
+   "reported_in": [
+    "0xAA"
+   ]
+  },
+  "fan": {
+   "sub": "0xF5",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "mode",
+     "at": 1,
+     "encoding": "u8"
+    },
+    {
+     "at": 6,
+     "encoding": "const",
+     "value": "0xFF"
+    }
+   ],
+   "builders": [
+    "build_fan_command"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#le300bi-bi-colour",
+     "hash": "e182474381"
+    },
+    {
+     "target": "docs/firmware/mcu/c4.md#per-command",
+     "hash": "dcb20aede3"
+    },
+    {
+     "target": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+     "hash": "a1f5f59ebb"
+    },
+    {
+     "target": "ST-11",
+     "hash": "1486b88e70"
+    }
+   ],
+   "reported_in": [],
+   "note": "byte 2 is sent as `FF`. On SL RF lights (C4) the MCU reads byte 2 as the dimming curve and resets it to linear on anything above 3, this `FF` included (ST-11); the MG1200R takes it as a curve only when it is below 4"
+  },
+  "power": {
+   "sub": "0xFE",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "off",
+     "at": 1,
+     "encoding": "u8"
+    },
+    {
+     "at": 6,
+     "encoding": "const",
+     "value": "0xFF"
+    }
+   ],
+   "builders": [
+    "build_v2_command"
+   ],
+   "sent_by": [
+    "GodoxController.power_on",
+    "GodoxController.power_off"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+     "hash": "e51e72ff40"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#power",
+     "hash": "3b4db70d36"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#brightness-0-as-off",
+     "hash": "906413766c"
+    }
+   ],
+   "reported_in": []
+  },
+  "status": {
+   "sub": "0xFD",
+   "frame": "V2",
+   "fields": [
+    {
+     "name": "request",
+     "at": 1,
+     "encoding": "u8"
+    },
+    {
+     "name": "record",
+     "at": 6,
+     "encoding": "u8"
+    }
+   ],
+   "builders": [
+    "build_status_request",
+    "build_battery_request",
+    "build_version_request",
+    "build_mcu_version_request"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+     "hash": "857b8ea0ba"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+     "hash": "cb5e886957"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#the-records",
+     "hash": "eb24704de8"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#polling-under-load",
+     "hash": "923cc94eef"
+    },
+    {
+     "target": "docs/apk/commands.md#v2-frames-8-bytes",
+     "hash": "ca2f509936"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#fd-04-on-lk8720-only",
+     "hash": "78364bbe66"
+    }
+   ],
+   "reported_in": []
+  }
+ },
+ "fx_v3": {
+  "_note": "effect symbol -> [selector byte, parameter names in frame order, optional per-effect defaults that override fx_v3_defaults]. Defaults are in wire units: what the vendor app sends for an unadjusted effect (docs/apk/commands.md#f7-parameters-per-sub-type), so Lightning's frequency 17 / twinkling 7 are 19 / 8 (the app sends +2 and +1). gm is not stored: when not given it is 50 with option 0 and 100 with option 1, as the app's callers send it.",
+  "3": [
+   12,
+   [
+    "speed",
+    "sat"
+   ]
+  ],
+  "4": [
+   13,
+   [
+    "speed",
+    "sat"
+   ]
+  ],
+  "5": [
+   0,
+   [
+    "speed",
+    "trigger",
+    "mode",
+    "option",
+    "option_value",
+    "gm"
+   ],
+   {
+    "option_value": 65
+   }
+  ],
+  "6": [
+   1,
+   [
+    "frequency",
+    "trigger",
+    "twinkling",
+    "temperature"
+   ]
+  ],
+  "7": [
+   2,
+   [
+    "speed",
+    "light_dark"
+   ]
+  ],
+  "8": [
+   3,
+   [
+    "speed",
+    "option",
+    "option_value",
+    "gm"
+   ]
+  ],
+  "9": [
+   4,
+   [
+    "speed",
+    "option"
+   ]
+  ],
+  "10": [
+   5,
+   [
+    "speed"
+   ]
+  ],
+  "11": [
+   6,
+   [
+    "speed"
+   ]
+  ],
+  "12": [
+   7,
+   [
+    "speed",
+    "ember"
+   ],
+   {
+    "speed": 10,
+    "ember": 1
+   }
+  ],
+  "13": [
+   8,
+   [
+    "speed",
+    "ember",
+    "trigger",
+    "option",
+    "option_value",
+    "gm"
+   ],
+   {
+    "option_value": 65
+   }
+  ],
+  "14": [
+   9,
+   [
+    "speed",
+    "option",
+    "option_value",
+    "gm"
+   ],
+   {
+    "option_value": 65
+   }
+  ],
+  "15": [
+   10,
+   [
+    "mode",
+    "color"
+   ]
+  ],
+  "16": [
+   11,
+   [
+    "option",
+    "option_value",
+    "gm"
+   ]
+  ],
+  "17": [
+   17,
+   [
+    "gear"
+   ]
+  ],
+  "18": [
+   19,
+   [
+    "tone_mode",
+    "speed"
+   ]
+  ],
+  "19": [
+   18,
+   [
+    "tone_mode",
+    "speed"
+   ]
+  ]
+ },
+ "fx_v3_defaults": {
+  "speed": 50,
+  "sat": 50,
+  "mode": 0,
+  "trigger": 0,
+  "option": 0,
+  "option_value": 50,
+  "gm": 50,
+  "frequency": 19,
+  "twinkling": 8,
+  "temperature": 65,
+  "light_dark": 30,
+  "ember": 50,
+  "color": 0,
+  "gear": 0,
+  "tone_mode": 1
+ },
+ "not_described": {
+  "colour-block effects (F7 symbols 0-2)": "carry a variable-length list of colour blocks; see protocol.FX_V3_COLOR_BLOCK and build_fx_color_block_command"
+ },
+ "surface": {
+  "_note": "Everything the library can send or parse that the byte-level description above cannot express. Together with each command's `builders`, this names every build_*/parse_* function in protocol.py exactly once (tests/test_protocol_spec.py), so the protocol surface has one index. `sent_through` names the builders a surface builder is reached through when no controller method calls it directly (the colour-block effects go out through build_fx_command); the trace follows it (tests/test_protocol_spec.py checks that each one calls the builder).",
+  "register-control-mode": {
+   "sub": "0xFC",
+   "what": "control mode and mains frequency (register write)",
+   "builders": [
+    "build_control_mode_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+     "hash": "cf90c2a7d6"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#fc-0x2f92",
+     "hash": "9a23fd71fb"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#register-reads",
+     "hash": "eb6429307f"
+    }
+   ]
+  },
+  "register-smoothness": {
+   "sub": "0xFC",
+   "what": "smoothness (register write)",
+   "builders": [
+    "build_smoothness_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+     "hash": "cf90c2a7d6"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#fc-0x2f92",
+     "hash": "9a23fd71fb"
+    }
+   ]
+  },
+  "register-motion-recognize": {
+   "sub": "0xFC",
+   "what": "accessory motion recognition (register write)",
+   "builders": [
+    "build_motion_recognize_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+     "hash": "cf90c2a7d6"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#fc-0x2f92",
+     "hash": "9a23fd71fb"
+    }
+   ]
+  },
+  "register-selfie-cct": {
+   "sub": "0xFC",
+   "what": "selfie colour temperature (register write)",
+   "builders": [
+    "build_selfie_cct_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+     "hash": "cf90c2a7d6"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#fc-0x2f92",
+     "hash": "9a23fd71fb"
+    }
+   ]
+  },
+  "register-structured": {
+   "sub": "0xFC",
+   "what": "any register frame, from order and register",
+   "builders": [
+    "build_structured_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+     "hash": "cf90c2a7d6"
+    }
+   ]
+  },
+  "effect-colour-block": {
+   "sub": "0xF7",
+   "what": "colour-block effects (F7 symbols 0-2)",
+   "builders": [
+    "build_fx_color_block_command"
+   ],
+   "sent_through": [
+    "build_fx_command"
+   ],
+   "described_in": "docs/apk/commands.md#v3-frames-variable-length",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/apk/commands.md#f7-parameters-per-sub-type",
+     "hash": "37a0598748"
+    }
+   ]
+  },
+  "effect-rainbow": {
+   "sub": "0xF7",
+   "what": "the app's Rainbow effect, which no caller uses",
+   "builders": [
+    "build_fx_rainbow_command"
+   ],
+   "described_in": "docs/consolidated/models/model-support.md#complete-audit-against-the-vendor-apps-command-surface",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#v3-frames-variable-length",
+     "hash": "13871f656d"
+    },
+    {
+     "target": "docs/apk/commands.md#f7-parameters-per-sub-type",
+     "hash": "37a0598748"
+    }
+   ]
+  },
+  "status-ack": {
+   "sub": "0xE0",
+   "what": "acknowledging a status record; never needed (TR-03)",
+   "builders": [
+    "build_status_ack"
+   ],
+   "described_in": "docs/consolidated/protocol.md#tr-03-b0-and-e0-belong-to-the-uart-the-phone-never-sees-b0-and-never-needs-to-send-e0",
+   "derives_from": [
+    {
+     "target": "docs/firmware/bt-chip.md#6-the-uart-link",
+     "hash": "9dc8a9036c"
+    }
+   ]
+  },
+  "raw-v3": {
+   "sub": "any",
+   "what": "a V3 (length-prefixed) frame from sub-command and body",
+   "builders": [
+    "build_v3_command"
+   ],
+   "described_in": "docs/consolidated/protocol.md#framing-and-crc",
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#frame-builders",
+     "hash": "e086fd610f"
+    }
+   ]
+  }
+ },
+ "replies": {
+  "_note": "What the light sends back on the response opcode, and the parser for each. Records and their meaning are in docs/consolidated/protocol.md (Records, ST-08).",
+  "v2-frame": {
+   "what": "any 8-byte reply: sub-command, five data bytes, end byte, CRC",
+   "parsers": [
+    "parse_v2_payload"
+   ],
+   "requested_by": [],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#every-reply-the-app-parses",
+     "hash": "a5e335a1d8"
+    }
+   ]
+  },
+  "status-record": {
+   "subs": [
+    "0xA0",
+    "0xA1",
+    "0xA2",
+    "0xA3",
+    "0xA4",
+    "0xA5",
+    "0xA6",
+    "0xA7",
+    "0xA8",
+    "0xA9",
+    "0xAA"
+   ],
+   "what": "a status record, selected by a status request's end byte; record 03 (the most recent) can be any of them, the battery record `A6` included, and the parser accepts every one",
+   "parsers": [
+    "parse_status_response"
+   ],
+   "requested_by": [
+    "build_status_request"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+     "hash": "fa041b3fb6"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#the-records",
+     "hash": "eb24704de8"
+    },
+    {
+     "target": "ST-08",
+     "hash": "985732b5ab"
+    }
+   ]
+  },
+  "battery": {
+   "subs": [
+    "0xA6"
+   ],
+   "what": "battery state, hours, minutes, percentage",
+   "parsers": [
+    "parse_battery_power_response"
+   ],
+   "requested_by": [
+    "build_battery_request"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#a6-battery",
+     "hash": "9765c63d98"
+    },
+    {
+     "target": "docs/firmware/mcu/README.md#battery-record-a6",
+     "hash": "15b5854b70"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+     "hash": "fa041b3fb6"
+    }
+   ]
+  },
+  "bt-version": {
+   "subs": [
+    "0xAF 0x20"
+   ],
+   "what": "the Bluetooth firmware version (FD 02)",
+   "parsers": [
+    "parse_version_response"
+   ],
+   "requested_by": [
+    "build_version_request"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+     "hash": "c9dec5a2b7"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#42-fd-02-ble-version-0x3016",
+     "hash": "3632f65502"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#versions",
+     "hash": "5d692440ef"
+    },
+    {
+     "target": "docs/live/sl200iiibi.md#versions",
+     "hash": "ed298fadc5"
+    }
+   ]
+  },
+  "mcu-version": {
+   "subs": [
+    "0xAF 0x30"
+   ],
+   "what": "the MCU version block (FD 03)",
+   "parsers": [
+    "parse_mcu_version_response"
+   ],
+   "requested_by": [
+    "build_mcu_version_request"
+   ],
+   "derives_from": [
+    {
+     "target": "docs/apk/commands.md#af-30-product-and-mcu-version",
+     "hash": "fa0aacba45"
+    },
+    {
+     "target": "docs/firmware/bt-chip.md#43-fd-03-mcu-version-0x2f44-and-the-block-at-0x84b15c",
+     "hash": "f507be84a8"
+    },
+    {
+     "target": "docs/live/sl60iibi.md#versions",
+     "hash": "5d692440ef"
+    },
+    {
+     "target": "docs/live/sl200iiibi.md#versions",
+     "hash": "ed298fadc5"
+    }
+   ]
+  }
+ }
+}

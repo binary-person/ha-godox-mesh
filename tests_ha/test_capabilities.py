@@ -21,12 +21,12 @@ def test_known_model_has_its_real_cct_range() -> None:
     # It has a cooling fan, but exposes no controllable speeds: its catalogue
     # fanSpeedModes list is empty. An earlier version of the capability table
     # read a "hasFan" field that does not exist in the catalogue, and so marked
-    # every one of the 184 models as having a controllable fan.
-    assert caps.has_fan is False
+    # every model as having a controllable fan.
     assert caps.fan_modes == ()
     assert caps.color_mode is ColorMode.COLOR_TEMP
 
 
+# derives-from: FX-01 @6d4159c3ef
 def test_known_model_offers_its_own_named_effects() -> None:
     """Effects come from the model, named, not from one list shared by all."""
     caps = capabilities_for_radio_id("003F")
@@ -34,8 +34,8 @@ def test_known_model_offers_its_own_named_effects() -> None:
     names = [effect.name for effect in caps.effects]
     assert "Lightning" in names
     assert "Candle" in names
-    # Wire symbols are the catalogue ids minus one, which for this model is
-    # exactly the set its firmware's 0xF3 handler compares against.
+    # Wire symbols are the catalogue ids minus one (FX-01). The same set was
+    # accepted, and no other, by an SL60II Bi, which shares this model's MCU.
     assert [effect.symbol for effect in caps.effects] == [1, 3, 4, 5, 6, 7, 8]
 
 
@@ -43,7 +43,6 @@ def test_a_model_with_a_fan_lists_its_speeds() -> None:
     """The M600D has controllable fan speeds; they carry their wire codes."""
     caps = capabilities_for_radio_id("000A")
 
-    assert caps.has_fan is True
     assert [(m.code, m.name) for m in caps.fan_modes] == [
         (0, "Silent"),
         (1, "Automatic"),
@@ -134,3 +133,59 @@ def test_model_names_use_one_spelling_of_each_suffix() -> None:
 
     assert spellings <= {"Bi"}, f"mixed bi-colour spellings in the picker: {spellings}"
 
+
+
+# derives-from: src/godox_mesh_bt/protocol.py::FX_V3 @23131c572c
+# derives-from: src/godox_mesh_bt/protocol.py::FX_V3_COLOR_BLOCK @1a39cc0caf
+def test_every_effect_with_a_speed_range_takes_a_speed() -> None:
+    """A speed control must not be offered for an effect whose frame has no speed.
+
+    On the newer frame, Lightning, Police Car, SOS and Music carry no ``speed``
+    parameter, so a speed sent for them is dropped: they get no speed range.
+    The colour-block effects carry one in their header.
+    """
+    from custom_components.godox_mesh._lib.protocol import (
+        FX_V3,
+        FX_V3_COLOR_BLOCK,
+        FX_V3_SPEED_MAX,
+    )
+
+    checked = 0
+    for caps in known_models().values():
+        for effect in caps.effects:
+            if effect.effect_version != 1:
+                continue
+            fields = {**FX_V3, **FX_V3_COLOR_BLOCK}[effect.symbol][1]
+            takes_speed = "speed" in fields
+            assert effect.speed_max == (FX_V3_SPEED_MAX if takes_speed else 0), (
+                caps.name, effect.name,
+            )
+            checked += 1
+    assert checked
+
+
+def test_newer_frame_effects_without_a_speed_have_no_range() -> None:
+    """TP2R: Lightning (frequency, not speed) gets no speed range; Candle does."""
+    caps = capabilities_for_radio_id("002A")
+    by_name = {effect.name: effect for effect in caps.effects}
+    assert by_name["Lightning"].speed_max == 0
+    assert by_name["Candle"].speed_max == 100
+
+
+def test_colour_block_effects_are_offered_where_the_catalogue_lists_them() -> None:
+    """TP2R and TPC2R: RGB Fade, RGB Flow and RGB Chase are in the effect list,
+    with a 0-100 speed like every other newer-frame effect that has one."""
+    for radio_id in ("002A", "0058"):
+        by_name = {e.name: e for e in capabilities_for_radio_id(radio_id).effects}
+        for name, symbol in (("RGB Fade", 0), ("RGB Flow", 1), ("RGB Chase", 2)):
+            assert by_name[name].symbol == symbol, (radio_id, name)
+            assert by_name[name].speed_max == 100, (radio_id, name)
+
+
+def test_a_model_whose_catalogue_lists_no_modes_keeps_none() -> None:
+    """The RF1 lists no control modes; the unknown-model fallback is not applied to it."""
+    caps = capabilities_for_radio_id("0025")
+    assert caps.name == "RF1"
+    assert caps.modes == frozenset()
+    # Its colour temperature comes from its range, not from the mode list.
+    assert caps.color_mode is ColorMode.COLOR_TEMP

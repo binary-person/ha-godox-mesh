@@ -1,0 +1,59 @@
+{
+  "_note": "Hand-edited, keyed by radioId (uppercase). `verified: true` promotes a model to the Verified tier in docs/consolidated/models/models.md; `notes` is shown both in that table's Notes column and on the config flow's settings step for a light of this model, so a model's pre-filled defaults come with the reason behind them. `defaults` (optional) sets this model's out-of-the-box readback/polling settings from verified findings -- `readback` (poll the light for live state) and `poll_cct` (trust its reported colour temperature); they pre-fill the checkboxes when a light of this model is configured, and a global fallback (readback off, poll_cct on) applies to models without an entry. Entries with `verified: false` are allowed too -- use them to record a quirk on a model no one has fully confirmed yet. Regenerate docs/consolidated/models/models.md with `uv run python scripts/generate_model_support.py` (after `uv run python scripts/build_ir.py`) and custom_components/godox_mesh/ir/capabilities.json with `uv run python scripts/generate_capabilities.py`. Community reports come in via https://github.com/binary-person/ha-godox-mesh/issues/1; curate the useful ones into this file. Optional provenance fields, not read by the generators: `mcu` (the main MCU part and how it was identified) and `record` (the live hardware record under docs/live/ that the entry rests on).",
+  "003A": {
+    "verified": true,
+    "notes": "Reports colour-temperature changes made on the light's own panel correctly.",
+    "defaults": {
+      "readback": true,
+      "poll_cct": true
+    },
+    "mcu": {
+      "part": "SH79F6442P",
+      "family": "Sinowealth 8051",
+      "source": "board identification by the owner"
+    },
+    "record": "docs/live/sl60iibi.md",
+    "derives_from": [
+      {
+        "target": "RB-11",
+        "hash": "f2ffe05ab7"
+      },
+      {
+        "target": "RB-16",
+        "hash": "678520a107"
+      },
+      {
+        "target": "docs/live/sl60iibi.md#panel-changes",
+        "hash": "ca17acfc89"
+      }
+    ]
+  },
+  "003F": {
+    "verified": true,
+    "notes": "Colour temperature changed on the light's own panel is not followed: the record keeps showing 5600 K (stale or constant, the captures cannot tell). Brightness changed there reads back live.",
+    "defaults": {
+      "readback": true,
+      "poll_cct": false
+    },
+    "mcu": {
+      "part": "SH79F6442P",
+      "family": "Sinowealth 8051",
+      "source": "board identification by the owner"
+    },
+    "record": "docs/live/sl200iiibi.md",
+    "derives_from": [
+      {
+        "target": "RB-11",
+        "hash": "f2ffe05ab7"
+      },
+      {
+        "target": "RB-16",
+        "hash": "678520a107"
+      },
+      {
+        "target": "docs/live/sl200iiibi.md#re-reading",
+        "hash": "67470f7714"
+      }
+    ]
+  }
+}

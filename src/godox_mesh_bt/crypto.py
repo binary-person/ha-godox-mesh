@@ -620,7 +620,8 @@ def encrypt_network_pdu(
     )
 
     plain_net_data = dst.to_bytes(2, "big") + encrypted_access
-    encrypted_data = aes_ccm_encrypt(encryption_key, nonce, plain_net_data, 4)
+    # NetMIC: 32 bits for an access message, 64 for a control message.
+    encrypted_data = aes_ccm_encrypt(encryption_key, nonce, plain_net_data, 8 if ctl else 4)
 
     return bytes([ctl_ttl]) + seq_bytes + src_bytes + encrypted_data
 
@@ -663,7 +664,8 @@ def decrypt_network_pdu(
     nonce = bytes([0x00, ctl_ttl]) + seq + src + bytes([0x00, 0x00]) + iv_index.to_bytes(4, "big")
 
     encrypted_data = deobf_pdu[7:]
-    decrypted = aes_ccm_decrypt(encryption_key, nonce, encrypted_data, 4)
+    # NetMIC: 32 bits for an access message, 64 for a control message (CTL).
+    decrypted = aes_ccm_decrypt(encryption_key, nonce, encrypted_data, 8 if ctl_ttl & 0x80 else 4)
 
     dst = int.from_bytes(decrypted[0:2], "big")
     encrypted_access = decrypted[2:]
@@ -733,6 +735,174 @@ def pack_proxy_network_pdu(
     return bytes([0x00]) + obf_pdu  # Proxy SAR=0, Type=0
 
 
+#: Most access payload bytes (opcode and parameters) one unsegmented access PDU
+#: carries: its upper transport PDU is at most 15 bytes, 4 of them the TransMIC.
+MAX_UNSEGMENTED_ACCESS_PAYLOAD = 11
+#: Upper transport bytes per segment of a segmented access message.
+SEGMENT_SIZE = 12
+#: Segments a message may have: SegN is five bits.
+MAX_SEGMENTS = 32
+
+
+def segment_upper_transport_pdu(header: int, upper: bytes, *, seq_zero: int) -> list[bytes]:
+    """Cut an upper transport PDU into segmented lower transport PDUs.
+
+    Parameters
+    ----------
+    header
+        The AKF/AID byte of the access message (``0x40 | AID`` for an
+        application key, ``0x00`` for a device key); SEG is set here.
+    upper
+        The encrypted upper transport PDU, TransMIC included.
+    seq_zero
+        The low 13 bits of the first segment's sequence number.
+
+    Returns
+    -------
+    list[bytes]
+        One lower transport PDU per segment: ``SEG|AKF|AID``, then
+        ``SZMIC(0) | SeqZero(13) | SegO(5) | SegN(5)``, then up to 12 bytes.
+
+    Examples
+    --------
+    >>> [s.hex() for s in segment_upper_transport_pdu(0x00, bytes(13), seq_zero=0x9ab)]
+    ['8026ac01000000000000000000000000', '8026ac2100']
+    """
+    count = -(-len(upper) // SEGMENT_SIZE)
+    if not 1 <= count <= MAX_SEGMENTS:
+        raise ValueError(f"upper transport PDU of {len(upper)} bytes is too long to segment")
+    seg_n = count - 1
+    seq_zero &= 0x1FFF
+    segments = []
+    for seg_o in range(count):
+        segments.append(
+            bytes(
+                [
+                    0x80 | (header & 0x7F),
+                    (seq_zero >> 6) & 0x7F,  # SZMIC = 0
+                    ((seq_zero & 0x3F) << 2) | (seg_o >> 3),
+                    ((seg_o & 0x07) << 5) | seg_n,
+                ]
+            )
+            + upper[seg_o * SEGMENT_SIZE : (seg_o + 1) * SEGMENT_SIZE]
+        )
+    return segments
+
+
+def _pack_lower_transport_pdus(
+    lower_pdus: list[bytes],
+    net_key: bytes,
+    iv_index: int,
+    seq: int,
+    src: int,
+    dst: int,
+    ttl: int,
+    ctl: int = 0,
+) -> list[bytes]:
+    """Wrap each lower transport PDU in its own proxy Network PDU, from *seq* up."""
+    nid, enc_key, priv_key = k2(net_key)
+    byte0 = ((iv_index & 1) << 7) | nid  # MSB is IVI
+    pdus = []
+    for offset, lower in enumerate(lower_pdus):
+        body = encrypt_network_pdu(dst, lower, enc_key, iv_index, seq + offset, src, ttl, ctl)
+        pdus.append(bytes([0x00]) + obfuscate(bytes([byte0]) + body, priv_key, iv_index))
+    return pdus
+
+
+def _lower_transport_pdus(encrypted_access: bytes, seq: int, access_length: int) -> list[bytes]:
+    """The access message as one unsegmented PDU, or as segments if it is too long."""
+    if access_length <= MAX_UNSEGMENTED_ACCESS_PAYLOAD:
+        return [encrypted_access]
+    return segment_upper_transport_pdu(
+        encrypted_access[0], encrypted_access[1:], seq_zero=seq & 0x1FFF
+    )
+
+
+def pack_proxy_network_pdus(
+    access_payload: bytes,
+    net_key: bytes,
+    app_key: bytes,
+    iv_index: int,
+    seq: int,
+    src: int,
+    dst: int,
+    ttl: int,
+) -> list[bytes]:
+    """Pack an application-key access message, segmented if it is too long for one PDU.
+
+    Up to :data:`MAX_UNSEGMENTED_ACCESS_PAYLOAD` bytes give the one PDU
+    :func:`pack_proxy_network_pdu` does. A longer message is segmented: its
+    upper transport PDU is encrypted with *seq* (the SeqAuth), and segment
+    ``n`` goes out with sequence number ``seq + n``, so the caller must count
+    one sequence number per PDU returned.
+
+    Examples
+    --------
+    >>> net_key = bytes.fromhex("98b2e7ef8211c6deca2401adbe52e715")
+    >>> app_key = bytes.fromhex("fa0a2c615756eca3f896ce061ed4d890")
+    >>> len(pack_proxy_network_pdus(bytes(11), net_key, app_key, 0, 1, 1, 2, 10))
+    1
+    >>> len(pack_proxy_network_pdus(bytes(16), net_key, app_key, 0, 1, 1, 2, 10))
+    2
+    """
+    encrypted_access = encrypt_access_pdu(access_payload, app_key, iv_index, seq, src, dst)
+    lower = _lower_transport_pdus(encrypted_access, seq, len(access_payload))
+    return _pack_lower_transport_pdus(lower, net_key, iv_index, seq, src, dst, ttl)
+
+
+def pack_proxy_device_key_pdus(
+    access_payload: bytes,
+    net_key: bytes,
+    device_key: bytes,
+    iv_index: int,
+    seq: int,
+    src: int,
+    dst: int,
+    ttl: int = 10,
+) -> list[bytes]:
+    """Pack a device-key access message, segmented if it is too long for one PDU.
+
+    As :func:`pack_proxy_network_pdus`, for the Config Server path.
+
+    Examples
+    --------
+    >>> net_key = bytes.fromhex("98b2e7ef8211c6deca2401adbe52e715")
+    >>> len(pack_proxy_device_key_pdus(bytes(20), net_key, bytes(16), 0, 1, 1, 2))
+    2
+    """
+    encrypted_access = encrypt_device_key_pdu(
+        payload=access_payload, device_key=device_key, iv_index=iv_index, seq=seq, src=src, dst=dst
+    )
+    lower = _lower_transport_pdus(encrypted_access, seq, len(access_payload))
+    return _pack_lower_transport_pdus(lower, net_key, iv_index, seq, src, dst, ttl)
+
+
+def pack_proxy_control_pdu(
+    opcode: int,
+    parameters: bytes,
+    net_key: bytes,
+    *,
+    iv_index: int,
+    seq: int,
+    src: int,
+    dst: int,
+    ttl: int,
+) -> bytes:
+    """Pack an unsegmented transport control message (CTL = 1), such as a Segment Acknowledgment.
+
+    Examples
+    --------
+    >>> net_key = bytes.fromhex("98b2e7ef8211c6deca2401adbe52e715")
+    >>> pdu = pack_proxy_control_pdu(0, bytes(6), net_key, iv_index=0, seq=1, src=2, dst=1, ttl=0)
+    >>> proxy_network_pdu_origin(pdu, net_key, iv_index=0)
+    (2, False)
+    """
+    (pdu,) = _pack_lower_transport_pdus(
+        [bytes([opcode & 0x7F]) + parameters], net_key, iv_index, seq, src, dst, ttl, ctl=1
+    )
+    return pdu
+
+
 def decrypt_proxy_network_pdu(
     proxy_pdu: bytes,
     net_key: bytes,
@@ -777,6 +947,8 @@ def decrypt_proxy_network_pdu(
     _, enc_key, priv_key = k2(net_key)
     deobf_pdu = deobfuscate(network_pdu, priv_key, iv_index)
     dst, encrypted_access = decrypt_network_pdu(deobf_pdu, enc_key, iv_index)
+    if deobf_pdu[1] & 0x80:
+        raise ValueError("a control message carries no access payload")
     seq = int.from_bytes(deobf_pdu[2:5], "big")
     src = int.from_bytes(deobf_pdu[5:7], "big")
     access_payload = decrypt_access_pdu(
@@ -789,6 +961,36 @@ def decrypt_proxy_network_pdu(
     )
     logger.debug("decrypted proxy pdu src=0x%04x dst=0x%04x seq=%s", src, dst, seq)
     return DecryptedProxyPDU(src=src, dst=dst, seq=seq, access_payload=access_payload)
+
+
+def proxy_network_pdu_origin(
+    proxy_pdu: bytes, net_key: bytes, *, iv_index: int
+) -> tuple[int, bool] | None:
+    """Source address of a complete proxy Network PDU, and whether it is a segment.
+
+    Authenticates the network layer only, so it works for a segment of a
+    segmented access message too, which :func:`decrypt_proxy_network_pdu`
+    cannot decode alone. Returns ``None`` for anything that does not
+    authenticate under *net_key*.
+
+    Examples
+    --------
+    >>> net_key = bytes.fromhex("98b2e7ef8211c6deca2401adbe52e715")
+    >>> app_key = bytes.fromhex("fa0a2c615756eca3f896ce061ed4d890")
+    >>> pdu = pack_proxy_network_pdu(b"abc", net_key, app_key, 0, 1, 1, 2, 10)
+    >>> proxy_network_pdu_origin(pdu, net_key, iv_index=0)
+    (1, False)
+    """
+    if not proxy_pdu or proxy_pdu[0] != 0x00:
+        return None
+    try:
+        _, enc_key, priv_key = k2(net_key)
+        deobf_pdu = deobfuscate(proxy_pdu[1:], priv_key, iv_index)
+        _, lower_transport = decrypt_network_pdu(deobf_pdu, enc_key, iv_index)
+    except Exception:  # noqa: BLE001 - untrusted input; not ours means None
+        return None
+    src = int.from_bytes(deobf_pdu[5:7], "big")
+    return src, bool(lower_transport and lower_transport[0] & 0x80)
 
 
 def pack_proxy_config_pdu(

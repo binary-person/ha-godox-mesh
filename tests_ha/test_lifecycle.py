@@ -297,7 +297,7 @@ async def test_recovers_on_the_next_command_after_a_failure(
         await hass.async_block_till_done()
 
         with patch.object(
-            GodoxController, "power_on", AsyncMock(side_effect=RuntimeError("boom"))
+            GodoxController, "set_params", AsyncMock(side_effect=RuntimeError("boom"))
         ):
             with pytest.raises(HomeAssistantError):
                 await _turn_on(hass)

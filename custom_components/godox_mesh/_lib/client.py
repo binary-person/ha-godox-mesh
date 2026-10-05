@@ -226,7 +226,10 @@ class ProxyClient:
         def bleak_callback(_characteristic: Any, data: bytearray) -> None:
             pdu = bytes(data)
             for cb in list(self._callbacks):
-                cb(pdu)
+                try:
+                    cb(pdu)
+                except Exception:  # noqa: BLE001 - one callback's bug must not starve the rest
+                    logger.exception("proxy notification callback %r failed", cb)
 
         await self._client.start_notify(MESH_PROXY_DATA_OUT_UUID, bleak_callback)
         self._notifications_started = True

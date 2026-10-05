@@ -83,7 +83,13 @@ class ProvisioningClient:
         logger.info("provisioning client connecting to %s", self.address)
         self._client = self._client_factory(self.address)
         await self._client.__aenter__()
-        await self._client.start_notify(PROV_DATA_OUT_UUID, self._on_notification)
+        try:
+            await self._client.start_notify(PROV_DATA_OUT_UUID, self._on_notification)
+        except BaseException:
+            # The link is open but useless; close it rather than leak it.
+            await self._client.__aexit__(None, None, None)
+            self._client = None
+            raise
         logger.info("provisioning client connected")
 
     async def disconnect(self) -> None:
@@ -142,5 +148,5 @@ class ProvisioningClient:
         logger.debug("provisioning ← device: %s", data.hex())
         return data
 
-    def _on_notification(self, _handle: int, data: bytearray) -> None:
+    def _on_notification(self, _characteristic: object, data: bytearray) -> None:
         self._rx_queue.put_nowait(bytes(data))

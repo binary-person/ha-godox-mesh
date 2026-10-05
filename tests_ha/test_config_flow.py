@@ -8,6 +8,8 @@ from unittest.mock import patch
 from custom_components.godox_mesh.const import (
     CONF_MAC,
     CONF_POLL_BRIGHTNESS,
+    CONF_POWER_COMMANDS,
+    CONF_POWER_ON_FIRST,
     CONF_POLL_CCT,
     CONF_POLL_INTERVAL,
     CONF_RADIO_ID,
@@ -217,6 +219,10 @@ async def test_pasted_mesh_state_creates_an_entry(hass: HomeAssistant) -> None:
             # Brightness readback defaults on for every model.
             CONF_POLL_BRIGHTNESS: True,
             CONF_POLL_INTERVAL: 10,
+            # Off is 0 % brightness unless the power command is chosen, and a
+            # turn-on sends no power command unless that is chosen too.
+            CONF_POWER_COMMANDS: False,
+            CONF_POWER_ON_FIRST: False,
         }
     ]
 
@@ -622,7 +628,7 @@ async def test_configure_light_persists_per_node_settings(
         assert result["step_id"] == "node_settings"
         result = await hass.config_entries.options.async_configure(
             result["flow_id"],
-            {CONF_READBACK: True, CONF_POLL_CCT: False, CONF_POLL_INTERVAL: 60},
+            {"reading": {CONF_READBACK: True, CONF_POLL_CCT: False, CONF_POLL_INTERVAL: 60}},
         )
         await hass.async_block_till_done()
 

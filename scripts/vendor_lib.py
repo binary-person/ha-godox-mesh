@@ -13,6 +13,9 @@ Usage
     uv run python scripts/vendor_lib.py
 """
 
+# produces: custom_components/godox_mesh/_lib
+# derives-from: src/godox_mesh_bt
+
 from __future__ import annotations
 
 import re
@@ -91,7 +94,7 @@ def main() -> int:
     files = build()
     for name, content in files.items():
         (VENDOR_DIR / name).write_text(content)
-    print(f"vendored {len(files)} modules into {VENDOR_DIR.relative_to(REPO_ROOT)}")
+    print(f"vendored {len(files)} modules into {VENDOR_DIR}")
     return 0
 
 

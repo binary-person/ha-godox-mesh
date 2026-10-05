@@ -1,7 +1,7 @@
 """Tests for the Godox V2 status request/response and the wider command set.
 
 Mapped from a UL150Bi II firmware image and confirmed against an SL200III Bi;
-see docs/state-readback-investigation.md.
+see docs/consolidated/protocol.md.
 """
 
 from __future__ import annotations
@@ -36,15 +36,17 @@ def test_sub_command_constants_match_the_firmware_dispatch() -> None:
     )
 
 
+# derives-from: RB-05 @e43ecad1bf
+# derives-from: RB-07 @b15d1f8eda
 def test_status_request_is_a_well_formed_v2_frame() -> None:
     frame = build_status_request()
 
     assert len(frame) == 8
     assert frame[0] == SUB_STATUS_REQUEST
-    # Byte 1 must be non-zero: zero selects the echo reply rather than status.
-    assert frame[1] != 0
-    # The end byte selects which record to report. Padding it with 0xFF gets no
-    # reply at all from real hardware; the 0xA0 record is the one that answers.
+    # Byte 1 selects the request; 1 is a status record.
+    assert frame[1] == 0x01
+    # The end byte selects the record (RB-05). Padding it with 0xFF would
+    # return the previous reply again rather than a record (RB-07).
     assert frame == build_v2_command(SUB_STATUS_REQUEST, 0xA0, bytes([0x01]))
 
 
@@ -59,8 +61,9 @@ def test_parses_a_real_cct_status_reply() -> None:
     assert reply.raw.hex() == "a00a1b32ffff01f9"
 
 
+# derives-from: RB-05 @e43ecad1bf
 def test_parses_an_effect_status_reply() -> None:
-    """The firmware's other branch: 0xA3 reports effect rather than colour."""
+    """An 0xA3 record carries the effect: brightness, symbol, gear (RB-05)."""
     frame = build_v2_command(SUB_STATUS_EFFECT, 0x01, bytes([50, 4, 7, 0xFF]))
     reply = parse_status_response(frame)
 
@@ -79,7 +82,7 @@ def test_status_response_rejects_a_bad_checksum() -> None:
 
 def test_status_response_rejects_an_unknown_sub_command() -> None:
     frame = build_v2_command(0x12, 0x00, bytes([1, 2, 3]))
-    with pytest.raises(ValueError, match="not a status response"):
+    with pytest.raises(ValueError, match="not a status record"):
         parse_status_response(frame)
 
 
@@ -146,5 +149,5 @@ def test_status_response_round_trips_through_build_v2_command() -> None:
 def test_status_response_is_immutable() -> None:
     reply = parse_status_response(bytes.fromhex("a00a1b32ffff01f9"))
     with pytest.raises(Exception):
-        reply.brightness = 99  # type: ignore[misc]
+        setattr(reply, "brightness", 99)
     assert isinstance(reply, StatusResponse)

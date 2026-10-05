@@ -1,0 +1,5065 @@
+{
+ "_generated_by": "scripts/build_trace.py -- do not hand-edit",
+ "_note": "Every mechanical link from the protocol to the code. Rendered into docs/traceability/ by scripts/generate_traceability.py.",
+ "protocol": [
+  {
+   "id": "command:cct",
+   "kind": "command",
+   "subs": [
+    "0xF0"
+   ],
+   "functions": [
+    "build_cct_command"
+   ],
+   "controller": [
+    "GodoxController.set_params"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_light"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/c1.md#tp2r-per-command",
+    "docs/firmware/mcu/README.md#dimming-curve-f0-byte-4",
+    "docs/live/sl60iibi.md#colour-temperature-and-brightness-limits",
+    "docs/live/sl60iibi.md#polling-around-a-command",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#cct--f0-v2",
+   "reported_in": [
+    "0xA0"
+   ],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04",
+    "ST-11"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_cct_command": [
+     "GodoxController.set_params"
+    ]
+   }
+  },
+  {
+   "id": "command:hsi",
+   "kind": "command",
+   "subs": [
+    "0xF1"
+   ],
+   "functions": [
+    "build_hsi_command"
+   ],
+   "controller": [
+    "GodoxController.set_hsi"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_hsi"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/c1.md#tp2r-per-command",
+    "docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#hsi--f1-v2",
+   "reported_in": [
+    "0xA1"
+   ],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_hsi_command": [
+     "GodoxController.set_hsi"
+    ]
+   }
+  },
+  {
+   "id": "command:rgbw",
+   "kind": "command",
+   "subs": [
+    "0xF2"
+   ],
+   "functions": [
+    "build_rgbw_command"
+   ],
+   "controller": [
+    "GodoxController.set_rgbw"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_rgbw"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_channels",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/c1.md#tp2r-per-command",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#rgbw--f2-v2",
+   "reported_in": [
+    "0xA2"
+   ],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_rgbw_command": [
+     "GodoxController.set_rgbw"
+    ]
+   }
+  },
+  {
+   "id": "command:effect",
+   "kind": "command",
+   "subs": [
+    "0xF3",
+    "0xF7"
+   ],
+   "functions": [
+    "build_fx_command",
+    "build_effect_command"
+   ],
+   "controller": [
+    "GodoxController.set_effect"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_effect"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_effect_speed_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_effect",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxEffectSpeedNumber.async_set_native_value",
+    "select.py::GodoxColorChipSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/firmware/mcu/c1.md#tp2r-per-command",
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/live/sl60iibi.md#effects",
+    "ST-08",
+    "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+    "docs/apk/commands.md#f7-parameters-per-sub-type"
+   ],
+   "bytes": "docs/consolidated/commands.md#effect--variant-chosen-by-effectversion",
+   "reported_in": [
+    "0xA3",
+    "0xA7"
+   ],
+   "conclusions": [
+    "FX-01",
+    "FX-03",
+    "FX-04",
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._effect_symbol",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "build_fx_command": [
+     "GodoxController.set_effect"
+    ],
+    "build_effect_command": [
+     "build_fx_command"
+    ]
+   }
+  },
+  {
+   "id": "command:gel",
+   "kind": "command",
+   "subs": [
+    "0xF4",
+    "0xF8"
+   ],
+   "functions": [
+    "build_color_chip_command"
+   ],
+   "controller": [
+    "GodoxController.set_color_chip"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_color_chip"
+   ],
+   "entities": [
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "models.py::GodoxRuntimeData.async_send_color_chip",
+    "select.py::GodoxColorChipSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+    "docs/live/sl60iibi.md#gels",
+    "ST-08",
+    "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+    "docs/firmware/mcu/c2.md#lp400r",
+    "docs/apk/commands.md#catalogue-code-tables"
+   ],
+   "bytes": "docs/consolidated/commands.md#gel--variant-chosen-by-colorchipversion",
+   "reported_in": [
+    "0xA4",
+    "0xA8"
+   ],
+   "conclusions": [
+    "GL-02",
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04",
+    "ST-10"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "build_color_chip_command": [
+     "GodoxController.set_color_chip"
+    ]
+   }
+  },
+  {
+   "id": "command:rgb",
+   "kind": "command",
+   "subs": [
+    "0xF9"
+   ],
+   "functions": [
+    "build_rgb_wide_command",
+    "build_rgb_ex_command"
+   ],
+   "controller": [
+    "GodoxController.set_rgbw"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_rgbw"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_channels",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#rgb--variant-chosen-by-rgbdisplay",
+   "reported_in": [
+    "0xA2",
+    "0xA9"
+   ],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_rgb_wide_command": [
+     "GodoxController.set_rgbw"
+    ],
+    "build_rgb_ex_command": []
+   }
+  },
+  {
+   "id": "command:xy",
+   "kind": "command",
+   "subs": [
+    "0xFA"
+   ],
+   "functions": [
+    "build_xy_command"
+   ],
+   "controller": [
+    "GodoxController.set_xy"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_xy"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/firmware/mcu/c1.md#tp2r-per-command",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#xy--fa-v3",
+   "reported_in": [
+    "0xAA"
+   ],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_xy_command": [
+     "GodoxController.set_xy"
+    ]
+   }
+  },
+  {
+   "id": "command:fan",
+   "kind": "command",
+   "subs": [
+    "0xF5"
+   ],
+   "functions": [
+    "build_fan_command"
+   ],
+   "controller": [
+    "GodoxController.set_fan_mode"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_fan_mode"
+   ],
+   "entities": [
+    "select.py::GodoxFanModeSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/c1.md#le300bi-bi-colour",
+    "docs/firmware/mcu/c4.md#per-command",
+    "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+    "ST-11"
+   ],
+   "bytes": "docs/consolidated/commands.md#fan--f5-v2",
+   "reported_in": [],
+   "conclusions": [
+    "ST-11"
+   ],
+   "helpers": [],
+   "callers": {
+    "build_fan_command": [
+     "GodoxController.set_fan_mode"
+    ]
+   }
+  },
+  {
+   "id": "command:power",
+   "kind": "command",
+   "subs": [
+    "0xFE"
+   ],
+   "functions": [
+    "build_v2_command"
+   ],
+   "controller": [
+    "GodoxController.power_off",
+    "GodoxController.power_on"
+   ],
+   "link": [
+    "GodoxMeshLink.async_turn_off",
+    "GodoxMeshLink.async_turn_on"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_power_off",
+    "light.py::GodoxLight._async_power_on",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+    "docs/live/sl60iibi.md#power",
+    "docs/live/sl60iibi.md#brightness-0-as-off"
+   ],
+   "bytes": "docs/consolidated/commands.md#power--fe-v2",
+   "reported_in": [],
+   "conclusions": [
+    "PW-01",
+    "PW-05",
+    "PW-07",
+    "RB-10",
+    "ST-05"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._set_on",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "build_v2_command": [
+     "GodoxController.power_off",
+     "GodoxController.power_on",
+     "GodoxController.request_battery",
+     "GodoxController.request_mcu_version",
+     "GodoxController.request_status",
+     "GodoxController.request_version",
+     "GodoxController.send_status_probe",
+     "GodoxController.send_v2_command",
+     "GodoxController.send_v2_command_raw",
+     "GodoxController.set_fan_mode",
+     "build_battery_request",
+     "build_cct_command",
+     "build_color_chip_command",
+     "build_effect_command",
+     "build_fan_command",
+     "build_hsi_command",
+     "build_mcu_version_request",
+     "build_rgbw_command",
+     "build_status_ack",
+     "build_status_request",
+     "build_version_request"
+    ]
+   }
+  },
+  {
+   "id": "command:status",
+   "kind": "command",
+   "subs": [
+    "0xFD"
+   ],
+   "functions": [
+    "build_status_request",
+    "build_battery_request",
+    "build_version_request",
+    "build_mcu_version_request"
+   ],
+   "controller": [
+    "GodoxController.request_battery",
+    "GodoxController.request_mcu_version",
+    "GodoxController.request_status",
+    "GodoxController.request_version",
+    "GodoxController.send_status_probe"
+   ],
+   "link": [
+    "GodoxMeshLink.async_probe_status",
+    "GodoxMeshLink.async_request_battery",
+    "GodoxMeshLink.async_request_mcu_version",
+    "GodoxMeshLink.async_request_version"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_interval_poll",
+    "light.py::GodoxLight._async_probe_record",
+    "light.py::GodoxLight._async_read_versions",
+    "light.py::GodoxLight._availability_changed",
+    "light.py::GodoxLight._on_status",
+    "light.py::GodoxLight._schedule_version_read",
+    "light.py::GodoxLight.async_update",
+    "models.py::GodoxRuntimeData.note_poll",
+    "sensor.py::GodoxBatterySensor._async_timed_update",
+    "sensor.py::GodoxBatterySensor.async_update"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+    "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+    "docs/live/sl60iibi.md#the-records",
+    "docs/live/sl60iibi.md#polling-under-load",
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/bt-chip.md#fd-04-on-lk8720-only"
+   ],
+   "bytes": "docs/consolidated/commands.md#status--fd-v2",
+   "reported_in": [],
+   "conclusions": [
+    "RB-01",
+    "RB-05",
+    "RB-06",
+    "RB-07",
+    "ST-08",
+    "VR-01",
+    "VR-02"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._apply_status",
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._mode_record",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.available",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "build_status_request": [
+     "GodoxController.request_status",
+     "GodoxController.send_status_probe"
+    ],
+    "build_battery_request": [
+     "GodoxController.request_battery"
+    ],
+    "build_version_request": [
+     "GodoxController.request_version"
+    ],
+    "build_mcu_version_request": [
+     "GodoxController.request_mcu_version"
+    ]
+   }
+  },
+  {
+   "id": "surface:register-control-mode",
+   "kind": "surface",
+   "subs": [
+    "0xFC"
+   ],
+   "functions": [
+    "build_control_mode_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "controller": [
+    "GodoxController.set_control_mode"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_control_mode"
+   ],
+   "entities": [
+    "select.py::GodoxControlModeSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac",
+    "docs/firmware/bt-chip.md#fc-0x2f92",
+    "docs/live/sl60iibi.md#register-reads"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "PW-05",
+    "ST-10"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_write_register",
+    "select.py::GodoxControlModeSelect._pair"
+   ],
+   "callers": {
+    "build_control_mode_command": [
+     "GodoxController.set_control_mode"
+    ]
+   }
+  },
+  {
+   "id": "surface:register-smoothness",
+   "kind": "surface",
+   "subs": [
+    "0xFC"
+   ],
+   "functions": [
+    "build_smoothness_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "controller": [
+    "GodoxController.set_smoothness"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_smoothness"
+   ],
+   "entities": [
+    "select.py::GodoxSmoothnessSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac",
+    "docs/firmware/bt-chip.md#fc-0x2f92"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "PW-05",
+    "ST-10"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_write_register"
+   ],
+   "callers": {
+    "build_smoothness_command": [
+     "GodoxController.set_smoothness"
+    ]
+   }
+  },
+  {
+   "id": "surface:register-motion-recognize",
+   "kind": "surface",
+   "subs": [
+    "0xFC"
+   ],
+   "functions": [
+    "build_motion_recognize_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "controller": [
+    "GodoxController.set_motion_recognize"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_motion_recognize"
+   ],
+   "entities": [
+    "switch.py::GodoxAttachmentSwitch._async_set",
+    "switch.py::GodoxAttachmentSwitch.async_turn_off",
+    "switch.py::GodoxAttachmentSwitch.async_turn_on"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac",
+    "docs/firmware/bt-chip.md#fc-0x2f92"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "PW-05",
+    "ST-10"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_write_register"
+   ],
+   "callers": {
+    "build_motion_recognize_command": [
+     "GodoxController.set_motion_recognize"
+    ]
+   }
+  },
+  {
+   "id": "surface:register-selfie-cct",
+   "kind": "surface",
+   "subs": [
+    "0xFC"
+   ],
+   "functions": [
+    "build_selfie_cct_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "controller": [
+    "GodoxController.set_selfie_cct"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_selfie_cct"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac",
+    "docs/firmware/bt-chip.md#fc-0x2f92"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left",
+    "select.py::GodoxDimmingCurveSelect._store"
+   ],
+   "callers": {
+    "build_selfie_cct_command": [
+     "GodoxController.set_selfie_cct"
+    ]
+   }
+  },
+  {
+   "id": "surface:register-structured",
+   "kind": "surface",
+   "subs": [
+    "0xFC"
+   ],
+   "functions": [
+    "build_structured_command"
+   ],
+   "described_in": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "controller": [],
+   "link": [],
+   "entities": [],
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [],
+   "helpers": [],
+   "callers": {
+    "build_structured_command": [
+     "build_control_mode_command",
+     "build_motion_recognize_command",
+     "build_selfie_cct_command",
+     "build_smoothness_command"
+    ]
+   }
+  },
+  {
+   "id": "surface:effect-colour-block",
+   "kind": "surface",
+   "subs": [
+    "0xF7"
+   ],
+   "functions": [
+    "build_fx_color_block_command"
+   ],
+   "described_in": "docs/apk/commands.md#v3-frames-variable-length",
+   "controller": [
+    "GodoxController.set_effect"
+   ],
+   "link": [
+    "GodoxMeshLink.async_set_effect"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_effect_speed_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_send_effect",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxEffectSpeedNumber.async_set_native_value",
+    "select.py::GodoxColorChipSelect.async_select_option"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/apk/commands.md#f7-parameters-per-sub-type"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "PW-05",
+    "PW-07",
+    "ST-01",
+    "ST-04"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._effect_symbol",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._lit_by_command",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.async_tell_light",
+    "number.py::GodoxChromaticityNumber._coordinate_changed",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "build_fx_color_block_command": [
+     "build_fx_command"
+    ]
+   }
+  },
+  {
+   "id": "surface:effect-rainbow",
+   "kind": "surface",
+   "subs": [
+    "0xF7"
+   ],
+   "functions": [
+    "build_fx_rainbow_command"
+   ],
+   "described_in": "docs/consolidated/models/model-support.md#complete-audit-against-the-vendor-apps-command-surface",
+   "controller": [],
+   "link": [],
+   "entities": [],
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/apk/commands.md#f7-parameters-per-sub-type"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [],
+   "helpers": [],
+   "callers": {
+    "build_fx_rainbow_command": []
+   }
+  },
+  {
+   "id": "surface:status-ack",
+   "kind": "surface",
+   "subs": [
+    "0xE0"
+   ],
+   "functions": [
+    "build_status_ack"
+   ],
+   "described_in": "docs/consolidated/protocol.md#tr-03-b0-and-e0-belong-to-the-uart-the-phone-never-sees-b0-and-never-needs-to-send-e0",
+   "controller": [],
+   "link": [],
+   "entities": [],
+   "evidence": [
+    "docs/firmware/bt-chip.md#6-the-uart-link"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [
+    "TR-02",
+    "TR-03"
+   ],
+   "helpers": [],
+   "callers": {
+    "build_status_ack": []
+   }
+  },
+  {
+   "id": "surface:raw-v3",
+   "kind": "surface",
+   "subs": [
+    "any"
+   ],
+   "functions": [
+    "build_v3_command"
+   ],
+   "described_in": "docs/consolidated/protocol.md#framing-and-crc",
+   "controller": [],
+   "link": [],
+   "entities": [],
+   "evidence": [
+    "docs/apk/commands.md#frame-builders"
+   ],
+   "bytes": "docs/consolidated/commands.md#beyond-the-byte-tables",
+   "reported_in": [],
+   "conclusions": [],
+   "helpers": [],
+   "callers": {
+    "build_v3_command": [
+     "_color_block_frame",
+     "build_color_chip_command",
+     "build_fx_command",
+     "build_fx_rainbow_command",
+     "build_rgb_ex_command",
+     "build_rgb_wide_command",
+     "build_structured_command",
+     "build_xy_command"
+    ]
+   }
+  },
+  {
+   "id": "reply:v2-frame",
+   "kind": "reply",
+   "subs": [],
+   "functions": [
+    "parse_v2_payload"
+   ],
+   "requested_by": [],
+   "controller": [],
+   "link": [],
+   "entities": [],
+   "evidence": [
+    "docs/apk/commands.md#every-reply-the-app-parses"
+   ],
+   "bytes": "docs/consolidated/commands.md#replies",
+   "reported_in": [],
+   "conclusions": [],
+   "helpers": [],
+   "callers": {
+    "parse_v2_payload": [
+     "parse_status_response"
+    ]
+   }
+  },
+  {
+   "id": "reply:status-record",
+   "kind": "reply",
+   "subs": [
+    "0xA0",
+    "0xA1",
+    "0xA2",
+    "0xA3",
+    "0xA4",
+    "0xA5",
+    "0xA6",
+    "0xA7",
+    "0xA8",
+    "0xA9",
+    "0xAA"
+   ],
+   "functions": [
+    "parse_status_response"
+   ],
+   "requested_by": [
+    "build_status_request"
+   ],
+   "controller": [
+    "GodoxController._handle_response",
+    "GodoxController.request_status",
+    "GodoxController.send_status_probe"
+   ],
+   "link": [
+    "GodoxMeshLink._on_heard",
+    "GodoxMeshLink._on_status",
+    "GodoxMeshLink.async_probe_status"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_interval_poll",
+    "light.py::GodoxLight._async_probe_record",
+    "light.py::GodoxLight._on_status",
+    "light.py::GodoxLight.async_update"
+   ],
+   "evidence": [
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/live/sl60iibi.md#the-records",
+    "ST-08"
+   ],
+   "bytes": "docs/consolidated/commands.md#replies",
+   "reported_in": [],
+   "conclusions": [
+    "FX-05",
+    "PW-07",
+    "RB-01",
+    "RB-03",
+    "RB-04",
+    "RB-05",
+    "RB-06",
+    "RB-07",
+    "RB-08",
+    "RB-10",
+    "RB-11",
+    "RB-14",
+    "RB-15",
+    "RB-16",
+    "ST-08",
+    "ST-09",
+    "TR-02"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._apply_status",
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._mode_record",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "parse_status_response": [
+     "GodoxController.__aenter__",
+     "GodoxController._handle_response",
+     "GodoxController._set_up_proxy",
+     "GodoxController.connect"
+    ],
+    "build_status_request": [
+     "GodoxController.request_status",
+     "GodoxController.send_status_probe"
+    ]
+   }
+  },
+  {
+   "id": "reply:battery",
+   "kind": "reply",
+   "subs": [
+    "0xA6"
+   ],
+   "functions": [
+    "parse_battery_power_response"
+   ],
+   "requested_by": [
+    "build_battery_request"
+   ],
+   "controller": [
+    "GodoxController._handle_response",
+    "GodoxController.request_battery"
+   ],
+   "link": [
+    "GodoxMeshLink.async_request_battery"
+   ],
+   "entities": [
+    "sensor.py::GodoxBatterySensor._async_timed_update",
+    "sensor.py::GodoxBatterySensor.async_update"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#a6-battery",
+    "docs/firmware/mcu/README.md#battery-record-a6",
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe"
+   ],
+   "bytes": "docs/consolidated/commands.md#replies",
+   "reported_in": [],
+   "conclusions": [
+    "RB-01",
+    "RB-05",
+    "RB-06",
+    "ST-08"
+   ],
+   "helpers": [],
+   "callers": {
+    "parse_battery_power_response": [
+     "GodoxController.__aenter__",
+     "GodoxController._handle_response",
+     "GodoxController._set_up_proxy",
+     "GodoxController.connect"
+    ],
+    "build_battery_request": [
+     "GodoxController.request_battery"
+    ]
+   }
+  },
+  {
+   "id": "reply:bt-version",
+   "kind": "reply",
+   "subs": [
+    "0xAF 0x20"
+   ],
+   "functions": [
+    "parse_version_response"
+   ],
+   "requested_by": [
+    "build_version_request"
+   ],
+   "controller": [
+    "GodoxController._handle_response",
+    "GodoxController.request_version"
+   ],
+   "link": [
+    "GodoxMeshLink.async_request_version"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_interval_poll",
+    "light.py::GodoxLight._async_read_versions",
+    "light.py::GodoxLight._availability_changed",
+    "light.py::GodoxLight._on_status",
+    "light.py::GodoxLight._schedule_version_read",
+    "models.py::GodoxRuntimeData.note_poll",
+    "sensor.py::GodoxBatterySensor._async_timed_update",
+    "sensor.py::GodoxBatterySensor.async_update"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+    "docs/firmware/bt-chip.md#42-fd-02-ble-version-0x3016",
+    "docs/live/sl60iibi.md#versions",
+    "docs/live/sl200iiibi.md#versions"
+   ],
+   "bytes": "docs/consolidated/commands.md#replies",
+   "reported_in": [],
+   "conclusions": [
+    "RB-01",
+    "VR-01"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._apply_status",
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._mode_record",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.available",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "parse_version_response": [
+     "GodoxController.__aenter__",
+     "GodoxController._handle_response",
+     "GodoxController._set_up_proxy",
+     "GodoxController.connect"
+    ],
+    "build_version_request": [
+     "GodoxController.request_version"
+    ]
+   }
+  },
+  {
+   "id": "reply:mcu-version",
+   "kind": "reply",
+   "subs": [
+    "0xAF 0x30"
+   ],
+   "functions": [
+    "parse_mcu_version_response"
+   ],
+   "requested_by": [
+    "build_mcu_version_request"
+   ],
+   "controller": [
+    "GodoxController._handle_response",
+    "GodoxController.request_mcu_version"
+   ],
+   "link": [
+    "GodoxMeshLink.async_request_mcu_version"
+   ],
+   "entities": [
+    "light.py::GodoxLight._async_interval_poll",
+    "light.py::GodoxLight._async_read_versions",
+    "light.py::GodoxLight._availability_changed",
+    "light.py::GodoxLight._on_status",
+    "light.py::GodoxLight._schedule_version_read",
+    "models.py::GodoxRuntimeData.note_poll",
+    "sensor.py::GodoxBatterySensor._async_timed_update",
+    "sensor.py::GodoxBatterySensor.async_update"
+   ],
+   "evidence": [
+    "docs/apk/commands.md#af-30-product-and-mcu-version",
+    "docs/firmware/bt-chip.md#43-fd-03-mcu-version-0x2f44-and-the-block-at-0x84b15c",
+    "docs/live/sl60iibi.md#versions",
+    "docs/live/sl200iiibi.md#versions"
+   ],
+   "bytes": "docs/consolidated/commands.md#replies",
+   "reported_in": [],
+   "conclusions": [
+    "RB-01",
+    "VR-02"
+   ],
+   "helpers": [
+    "light.py::GodoxLight._apply_status",
+    "light.py::GodoxLight._brightness_pct",
+    "light.py::GodoxLight._clamp_kelvin",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._mode_record",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "models.py::GodoxRuntimeData.available",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "select.py::GodoxColorChipSelect._gel_left"
+   ],
+   "callers": {
+    "parse_mcu_version_response": [
+     "GodoxController.__aenter__",
+     "GodoxController._handle_response",
+     "GodoxController._set_up_proxy",
+     "GodoxController.connect"
+    ],
+    "build_mcu_version_request": [
+     "GodoxController.request_mcu_version"
+    ]
+   }
+  }
+ ],
+ "conclusions": [
+  {
+   "id": "FX-01",
+   "title": "Each model has its own effect symbols; on the older frame the symbol is the catalogue id minus one",
+   "group": "Effects and gels",
+   "applies_to": "effect:F3|F7",
+   "evidence": [
+    "docs/apk/commands.md#catalogue-code-tables",
+    "docs/apk/commands.md#f7-parameters-per-sub-type",
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/c1.md#ml100r-the-f7-selectors-it-takes",
+    "docs/live/sl60iibi.md#effects"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/capabilities.py",
+     "symbol": "GodoxEffect",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_effect_command",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_fx_command",
+     "layer": "library"
+    },
+    {
+     "path": "tests_ha/test_capabilities.py",
+     "symbol": "test_known_model_offers_its_own_named_effects",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:effect"
+   ],
+   "frames_marked_in": {
+    "command:effect": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "FX-02",
+   "title": "Of the published MCU images, only the UL150Bi II acts on the older `F3` frame",
+   "group": "Effects and gels",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C6|C7|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "FX-03",
+   "title": "An unknown symbol sent from colour-temperature mode starts the stored effect",
+   "group": "Effects and gels",
+   "applies_to": "effect:F3, mcu:SH79F6442P",
+   "evidence": [
+    "docs/live/sl60iibi.md#effects"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/capabilities.py",
+     "symbol": "_FALLBACK_EFFECTS",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_effect_command",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    }
+   ],
+   "frames": [
+    "command:effect"
+   ],
+   "frames_marked_in": {
+    "command:effect": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:effect"
+   ],
+   "unmarked_paths_from": {
+    "command:effect": [
+     "light.py::GodoxLight.async_turn_off",
+     "light.py::GodoxLight.async_turn_on",
+     "number.py::GodoxEffectSpeedNumber.async_set_native_value",
+     "select.py::GodoxColorChipSelect.async_select_option"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "FX-04",
+   "title": "Effect speed is not bounded per effect: a speed past an effect's gears selects another effect",
+   "group": "Effects and gels",
+   "applies_to": "effect:F3, mcu:SH79F6442P",
+   "evidence": [
+    "docs/live/sl60iibi.md#effects"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/capabilities.py",
+     "symbol": "GodoxEffect.speed_max",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_send_effect",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/number.py",
+     "symbol": "",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    }
+   ],
+   "frames": [
+    "command:effect"
+   ],
+   "frames_marked_in": {
+    "command:effect": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "surface:effect-colour-block light.py::GodoxLight._async_send_effect"
+   ]
+  },
+  {
+   "id": "FX-05",
+   "title": "The running effect, its gear and its brightness can be read back",
+   "group": "Effects and gels",
+   "applies_to": "effect:F3, mcu:SH79F6442P",
+   "evidence": [
+    "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+    "docs/live/sl60iibi.md#panel-changes",
+    "docs/live/sl60iibi.md#the-records"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._effect_readback",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "GodoxRuntimeData",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/number.py",
+     "symbol": "",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "test_a_poll_shows_the_running_effect",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "GL-01",
+   "title": "An SL60II Bi ignores `F8` gel frames entirely",
+   "group": "Effects and gels",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/live/sl60iibi.md#gels"
+   ],
+   "code": [
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    }
+   ],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "GL-02",
+   "title": "A gel frame names a gel by `sortNum`; the colours live in the light",
+   "group": "Effects and gels",
+   "applies_to": "model:002A|002B|0045",
+   "evidence": [
+    "docs/apk/commands.md#v3-frames-variable-length",
+    "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+    "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+    "docs/public-api/firmware-api.md#the-colour-chip-catalogue"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "GodoxRuntimeData.async_send_color_chip",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_gel_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:gel"
+   ],
+   "frames_marked_in": {
+    "command:gel": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "PW-01",
+   "title": "`FE 00` turns a light on and `FE 01` turns it off; the app sends each twice",
+   "group": "Power",
+   "applies_to": "all",
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c6.md",
+    "docs/firmware/mcu/c7.md",
+    "docs/live/sl60iibi.md#power"
+   ],
+   "code": [
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.power_off",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.power_on",
+     "layer": "library"
+    }
+   ],
+   "frames": [
+    "command:power"
+   ],
+   "frames_marked_in": {
+    "command:power": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "PW-02",
+   "title": "The standard Generic OnOff model is not connected to the light",
+   "group": "Power",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#2-mesh-models",
+    "docs/live/sl200iiibi.md#standard-sig-models",
+    "docs/live/sl60iibi.md#power"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "PW-05",
+   "title": "What a command received while off does depends on the MCU family",
+   "group": "Power",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/capabilities.py",
+     "symbol": "GodoxWhileOff",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "POWER_ON_SETTLE_SECONDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_cct_range_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_coordinate_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_effect_speed_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_tint_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._lit_by_command",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_on",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "GodoxRuntimeData.async_write_register",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "while_off_action",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxControlModeSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxSmoothnessSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/switch.py",
+     "symbol": "GodoxAttachmentSwitch._async_set",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_while_off.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:cct",
+    "command:effect",
+    "command:gel",
+    "command:hsi",
+    "command:power",
+    "command:rgb",
+    "command:rgbw",
+    "command:xy",
+    "surface:effect-colour-block",
+    "surface:register-control-mode",
+    "surface:register-motion-recognize",
+    "surface:register-selfie-cct",
+    "surface:register-smoothness"
+   ],
+   "frames_marked_in": {
+    "command:cct": [
+     "integration"
+    ],
+    "command:effect": [
+     "integration"
+    ],
+    "command:gel": [
+     "integration"
+    ],
+    "command:hsi": [
+     "integration"
+    ],
+    "command:power": [
+     "integration"
+    ],
+    "command:rgb": [
+     "integration"
+    ],
+    "command:rgbw": [
+     "integration"
+    ],
+    "command:xy": [
+     "integration"
+    ],
+    "surface:effect-colour-block": [
+     "integration"
+    ],
+    "surface:register-control-mode": [
+     "integration"
+    ],
+    "surface:register-motion-recognize": [
+     "integration"
+    ],
+    "surface:register-selfie-cct": [
+     "integration"
+    ],
+    "surface:register-smoothness": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "PW-06",
+   "title": "On a UL150Bi II, a command while off breaks the next power-off and power-on",
+   "group": "Power",
+   "applies_to": "mcu:C3",
+   "evidence": [
+    "docs/firmware/mcu/c3.md#ul150bi-ii-v102"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/capabilities.py",
+     "symbol": "GodoxWhileOff",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "POWER_ON_SETTLE_SECONDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "while_off_action",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_while_off.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "PW-07",
+   "title": "Brightness 0 works as off, and the next non-zero brightness restores the light",
+   "group": "Power",
+   "applies_to": "mcu:SH79F6442P|C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#brightness-0-in-each-mode",
+    "docs/firmware/mcu/c1.md#brightness-0-and-the-selfie-register",
+    "docs/firmware/mcu/c2.md#brightness-0",
+    "docs/firmware/mcu/c3.md#brightness-0",
+    "docs/firmware/mcu/c4.md#brightness-0",
+    "docs/live/sl60iibi.md#brightness-0-as-off"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_switching_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POWER_COMMANDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_on",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "while_off_action",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests_ha/test_gel_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_while_off.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:cct",
+    "command:effect",
+    "command:gel",
+    "command:hsi",
+    "command:power",
+    "command:rgb",
+    "command:rgbw",
+    "command:xy",
+    "reply:status-record",
+    "surface:effect-colour-block",
+    "surface:register-selfie-cct"
+   ],
+   "frames_marked_in": {
+    "command:cct": [
+     "integration"
+    ],
+    "command:effect": [
+     "integration"
+    ],
+    "command:gel": [
+     "integration"
+    ],
+    "command:hsi": [
+     "integration"
+    ],
+    "command:power": [
+     "integration"
+    ],
+    "command:rgb": [
+     "integration"
+    ],
+    "command:rgbw": [
+     "integration"
+    ],
+    "command:xy": [
+     "integration"
+    ],
+    "reply:status-record": [
+     "integration"
+    ],
+    "surface:effect-colour-block": [
+     "integration"
+    ],
+    "surface:register-selfie-cct": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:cct",
+    "command:effect",
+    "command:hsi",
+    "command:rgb",
+    "command:rgbw",
+    "command:xy",
+    "reply:status-record",
+    "surface:effect-colour-block",
+    "surface:register-selfie-cct"
+   ],
+   "unmarked_paths_from": {
+    "command:cct": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ],
+    "command:effect": [
+     "number.py::GodoxEffectSpeedNumber.async_set_native_value"
+    ],
+    "command:hsi": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ],
+    "command:rgb": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ],
+    "command:rgbw": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ],
+    "command:xy": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ],
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ],
+    "surface:effect-colour-block": [
+     "number.py::GodoxEffectSpeedNumber.async_set_native_value"
+    ],
+    "surface:register-selfie-cct": [
+     "number.py::GodoxChromaticityNumber.async_set_native_value",
+     "number.py::GodoxTintNumber.async_set_native_value",
+     "select.py::GodoxCctRangeSelect.async_select_option",
+     "select.py::GodoxDimmingCurveSelect.async_select_option"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-01",
+   "title": "A status request is answered by the Bluetooth chip from RAM, never by the MCU",
+   "group": "Status records and readback",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#3-vendor-receive-path-0x2ea0",
+    "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+    "docs/live/sl60iibi.md#polling-under-load"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "FAILED_POLLS_BEFORE_UNAVAILABLE",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_interval_poll",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_battery",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_mcu_version",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_version",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.send_status_probe",
+     "layer": "library"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:battery",
+    "reply:bt-version",
+    "reply:mcu-version",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library",
+     "integration"
+    ],
+    "reply:battery": [
+     "library"
+    ],
+    "reply:bt-version": [
+     "library",
+     "integration"
+    ],
+    "reply:mcu-version": [
+     "library",
+     "integration"
+    ],
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._on_status"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-02",
+   "title": "Only the MCU writes a status record; the Bluetooth chip never copies a phone command into one",
+   "group": "Status records and readback",
+   "applies_to": "bt:LK8620",
+   "evidence": [
+    "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+    "docs/live/sl60iibi.md#who-writes-the-cache"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-03",
+   "title": "After each command it acts on, the MCU writes an echo of the command, then a report — but only if its state changed",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/live/sl60iibi.md#who-writes-the-cache"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink._on_status",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "StatusResponse.is_report",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "test_report_and_echo_are_told_apart",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_status_record.py",
+     "symbol": "test_a_command_echo_is_a_copy_of_the_command_not_a_report",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_polling.py",
+     "symbol": "test_polling_accepts_cct_from_a_command_echo",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll",
+     "light.py::GodoxLight._on_status"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-04",
+   "title": "A poll soon after a command returns the previous state, then the echo, then the report",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/live/sl60iibi.md#polling-around-a-command"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "POLL_COMMAND_GUARD_SECONDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink._on_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink.async_probe_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink.note_command",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController._handle_response",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "test_a_poll_that_raced_a_command_is_discarded",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "command:status mesh.py::GodoxMeshLink.async_probe_status",
+    "command:status controller.py::GodoxController.request_status",
+    "reply:battery controller.py::GodoxController._handle_response",
+    "reply:bt-version controller.py::GodoxController._handle_response",
+    "reply:mcu-version controller.py::GodoxController._handle_response"
+   ]
+  },
+  {
+   "id": "RB-05",
+   "title": "The end byte selects a record; `A0` is the last colour-temperature state and `A3` the last effect",
+   "group": "Status records and readback",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/firmware/bt-chip.md#record-03-in-all-three-images",
+    "docs/live/sl60iibi.md#the-records"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._mode_record",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_battery",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "StatusResponse",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_status_request",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_record.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_v2_status.py",
+     "symbol": "test_parses_an_effect_status_reply",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_v2_status.py",
+     "symbol": "test_status_request_is_a_well_formed_v2_frame",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:battery",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library",
+     "integration"
+    ],
+    "reply:battery": [
+     "library"
+    ],
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll",
+     "sensor.py::GodoxBatterySensor._async_timed_update"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-06",
+   "title": "End byte `03` returns the MCU's most recent frame, and so, normally, the current mode",
+   "group": "Status records and readback",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/firmware/bt-chip.md#record-03-in-all-three-images",
+    "docs/live/sl60iibi.md#the-records"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._on_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink.async_probe_status",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_battery",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "RECORD_CURRENT",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "test_current_mode_accepts_a_gel_echo",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "test_current_mode_takes_any_record_the_mcu_wrote_last",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "test_a_battery_frame_in_record_03_falls_back_to_the_mode_record",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:battery",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library",
+     "integration"
+    ],
+    "reply:battery": [
+     "library"
+    ],
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll",
+     "sensor.py::GodoxBatterySensor._async_timed_update"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:bt-version light.py::GodoxLight._on_status",
+    "reply:mcu-version light.py::GodoxLight._on_status"
+   ]
+  },
+  {
+   "id": "RB-07",
+   "title": "Any other end byte returns the previous reply again",
+   "group": "Status records and readback",
+   "applies_to": "bt:LK8620",
+   "evidence": [
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/live/sl60iibi.md#the-records"
+   ],
+   "code": [
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController._handle_response",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_status_request",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_status_record.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests/test_v2_status.py",
+     "symbol": "test_status_request_is_a_well_formed_v2_frame",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library"
+    ],
+    "reply:status-record": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll",
+     "light.py::GodoxLight._on_status",
+     "sensor.py::GodoxBatterySensor._async_timed_update"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:battery controller.py::GodoxController._handle_response",
+    "reply:bt-version controller.py::GodoxController._handle_response",
+    "reply:mcu-version controller.py::GodoxController._handle_response"
+   ]
+  },
+  {
+   "id": "RB-08",
+   "title": "Records `A7`–`AA` are 9–13 bytes, so their replies are segmented, and resent for about five seconds when not acknowledged",
+   "group": "Status records and readback",
+   "applies_to": "bt:LK8620",
+   "evidence": [
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/live/sl60iibi.md#polling-around-a-command"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_interval_poll",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink._on_heard",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController._handle_response",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._on_status"
+    ]
+   },
+   "code_outside_its_frames": [
+    "command:status light.py::GodoxLight._async_interval_poll",
+    "reply:battery controller.py::GodoxController._handle_response",
+    "reply:bt-version light.py::GodoxLight._async_interval_poll",
+    "reply:bt-version controller.py::GodoxController._handle_response",
+    "reply:mcu-version light.py::GodoxLight._async_interval_poll",
+    "reply:mcu-version controller.py::GodoxController._handle_response"
+   ]
+  },
+  {
+   "id": "RB-10",
+   "title": "No record carries power state on the tested MCU",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+    "docs/firmware/mcu/c3.md#state-model",
+    "docs/live/sl60iibi.md#power"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_switching_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POWER_COMMANDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_on",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests_ha/test_polling.py",
+     "symbol": "test_a_poll_does_not_turn_an_off_light_on",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "test_power_command_mode_never_reads_power_from_a_poll",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:power",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:power": [
+     "integration"
+    ],
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": [
+    "command:cct light.py::GodoxLight.async_turn_off",
+    "command:cct light.py::GodoxLight.async_turn_on",
+    "command:hsi light.py::GodoxLight.async_turn_off",
+    "command:hsi light.py::GodoxLight.async_turn_on",
+    "command:rgbw light.py::GodoxLight.async_turn_off",
+    "command:rgbw light.py::GodoxLight.async_turn_on",
+    "command:effect light.py::GodoxLight.async_turn_off",
+    "command:effect light.py::GodoxLight.async_turn_on",
+    "command:gel light.py::GodoxLight.async_turn_off",
+    "command:gel light.py::GodoxLight.async_turn_on",
+    "command:rgb light.py::GodoxLight.async_turn_off",
+    "command:rgb light.py::GodoxLight.async_turn_on",
+    "command:xy light.py::GodoxLight.async_turn_off",
+    "command:xy light.py::GodoxLight.async_turn_on",
+    "surface:register-selfie-cct light.py::GodoxLight.async_turn_off",
+    "surface:register-selfie-cct light.py::GodoxLight.async_turn_on",
+    "surface:effect-colour-block light.py::GodoxLight.async_turn_off",
+    "surface:effect-colour-block light.py::GodoxLight.async_turn_on"
+   ]
+  },
+  {
+   "id": "RB-11",
+   "title": "Panel brightness changes reach the records, and are visible only by polling",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+    "docs/live/sl200iiibi.md#re-reading",
+    "docs/live/sl60iibi.md#panel-changes"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_switching_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POWER_COMMANDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-12",
+   "title": "Some MCUs never write their state into a record",
+   "group": "Status records and readback",
+   "applies_to": "mcu:C4|C5|C6|C7",
+   "evidence": [
+    "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c4.md#reports"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    }
+   ],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-13",
+   "title": "Sustained polling and commands do not corrupt readback",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/live/sl60iibi.md#polling-under-load"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "RB-14",
+   "title": "Rapid effect changes can glue status frames into one oversized reply and stall readback for about five seconds",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/live/sl60iibi.md#rapid-effect-changes-stall-effect-readback"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "FAILED_POLLS_BEFORE_UNAVAILABLE",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_interval_poll",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._on_status"
+    ]
+   },
+   "code_outside_its_frames": [
+    "command:status light.py::GodoxLight._async_interval_poll",
+    "command:status controller.py::GodoxController.request_status",
+    "reply:bt-version light.py::GodoxLight._async_interval_poll",
+    "reply:mcu-version light.py::GodoxLight._async_interval_poll"
+   ]
+  },
+  {
+   "id": "RB-15",
+   "title": "`F4` gel frames are echoed into record `A4`, which is the gel record",
+   "group": "Status records and readback",
+   "applies_to": "mcu:SH79F6442P",
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+    "docs/live/sl60iibi.md#gels"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._on_status",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_status",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "BRIGHTNESS_RECORDS",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "SUB_STATUS_GEL",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "test_current_mode_accepts_a_gel_echo",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": [
+    "command:status light.py::GodoxLight._on_status",
+    "command:status controller.py::GodoxController.request_status",
+    "reply:bt-version light.py::GodoxLight._on_status",
+    "reply:mcu-version light.py::GodoxLight._on_status"
+   ]
+  },
+  {
+   "id": "RB-16",
+   "title": "Panel colour-temperature changes reach the records",
+   "group": "Status records and readback",
+   "applies_to": "model:003A",
+   "evidence": [
+    "docs/live/sl200iiibi.md#re-reading",
+    "docs/live/sl60iibi.md#panel-changes"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POLL_CCT",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-01",
+   "title": "A light keeps one brightness for all its modes",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C4|C5|C8",
+   "evidence": [
+    "docs/apk/state.md#the-apps-model-of-a-lights-state",
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c1.md#how-far-each-c1-result-reaches",
+    "docs/firmware/mcu/c2.md#lp400bi-variables",
+    "docs/firmware/mcu/c4.md#variables",
+    "docs/firmware/mcu/c5.md",
+    "docs/firmware/mcu/c8.md"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._brightness_pct",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_on",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "GodoxRuntimeData.async_send_color_chip",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_gel_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:cct",
+    "command:effect",
+    "command:gel",
+    "command:hsi",
+    "command:rgb",
+    "command:rgbw",
+    "command:xy",
+    "surface:effect-colour-block"
+   ],
+   "frames_marked_in": {
+    "command:cct": [
+     "integration"
+    ],
+    "command:effect": [
+     "integration"
+    ],
+    "command:gel": [
+     "integration"
+    ],
+    "command:hsi": [
+     "integration"
+    ],
+    "command:rgb": [
+     "integration"
+    ],
+    "command:rgbw": [
+     "integration"
+    ],
+    "command:xy": [
+     "integration"
+    ],
+    "surface:effect-colour-block": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "command:power light.py::GodoxLight.async_turn_off",
+    "command:power light.py::GodoxLight.async_turn_on",
+    "surface:register-selfie-cct light.py::GodoxLight.async_turn_off",
+    "surface:register-selfie-cct light.py::GodoxLight.async_turn_on",
+    "surface:register-selfie-cct select.py::GodoxColorChipSelect.async_select_option"
+   ]
+  },
+  {
+   "id": "ST-02",
+   "title": "A UL150Bi II keeps separate brightness for colour temperature and for effects",
+   "group": "State",
+   "applies_to": "mcu:C3",
+   "evidence": [
+    "docs/firmware/mcu/c3.md#state-model"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-03",
+   "title": "Leaving a mode keeps its parameters",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/apk/state.md#the-apps-model-of-a-lights-state",
+    "docs/firmware/mcu/README.md#common-to-every-family"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-04",
+   "title": "The mode is the last mode command's, except on OP lights, which follow the displayed page",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c1.md#brightness-0-and-the-selfie-register",
+    "docs/firmware/mcu/c1.md#ml100r-the-f7-selectors-it-takes",
+    "docs/firmware/mcu/c5.md"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "EFFECT_OFF",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_cct_range_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_coordinate_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_effect_speed_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_gel_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_tint_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._leave_gel",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_turn_on",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect.async_select_option",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_gel_mode.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:cct",
+    "command:effect",
+    "command:gel",
+    "command:hsi",
+    "command:rgb",
+    "command:rgbw",
+    "command:xy",
+    "surface:effect-colour-block",
+    "surface:register-selfie-cct"
+   ],
+   "frames_marked_in": {
+    "command:cct": [
+     "integration"
+    ],
+    "command:effect": [
+     "integration"
+    ],
+    "command:gel": [
+     "integration"
+    ],
+    "command:hsi": [
+     "integration"
+    ],
+    "command:rgb": [
+     "integration"
+    ],
+    "command:rgbw": [
+     "integration"
+    ],
+    "command:xy": [
+     "integration"
+    ],
+    "surface:effect-colour-block": [
+     "integration"
+    ],
+    "surface:register-selfie-cct": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "command:power light.py::GodoxLight.async_turn_off",
+    "command:power light.py::GodoxLight.async_turn_on"
+   ]
+  },
+  {
+   "id": "ST-05",
+   "title": "Power is a flag outside the saved state, and lights boot on",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c3.md#persistence-and-boot",
+    "docs/firmware/mcu/c6.md",
+    "docs/firmware/mcu/c7.md"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_switching_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POWER_COMMANDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_power_off",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_power_on",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._availability_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_power_cut.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:power"
+   ],
+   "frames_marked_in": {
+    "command:power": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "command:status light.py::GodoxLight._availability_changed",
+    "reply:bt-version light.py::GodoxLight._availability_changed",
+    "reply:mcu-version light.py::GodoxLight._availability_changed"
+   ]
+  },
+  {
+   "id": "ST-06",
+   "title": "State is saved a short while after the last change, never on power loss",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C6|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-07",
+   "title": "A light boots into its saved mode and parameters",
+   "group": "State",
+   "applies_to": "mcu:C1|C2|C3|C4|C5|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/firmware/mcu/c1.md#gels-tp2r-v139"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._availability_changed",
+     "layer": "integration"
+    },
+    {
+     "path": "tests_ha/test_power_cut.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": [
+    "command:status light.py::GodoxLight._availability_changed",
+    "reply:bt-version light.py::GodoxLight._availability_changed",
+    "reply:mcu-version light.py::GodoxLight._availability_changed"
+   ]
+  },
+  {
+   "id": "ST-08",
+   "title": "Which record holds which mode depends on the family",
+   "group": "State",
+   "applies_to": "mcu:SH79F6442P|C1|C2|C3|C4|C5|C6|C7|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/live/sl60iibi.md#the-records"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_battery_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_READBACK",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_READ_BATTERY",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._effect_readback",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._mode_record",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._on_status",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/number.py",
+     "symbol": "",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/number.py",
+     "symbol": "GodoxTintNumber",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxColorChipSelect",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/sensor.py",
+     "symbol": "GodoxBatterySensor.async_update",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "BRIGHTNESS_RECORDS",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "RECORD_CURRENT",
+     "layer": "library"
+    },
+    {
+     "path": "tests_ha/test_power_mode.py",
+     "symbol": "test_no_fallback_to_a_record_that_does_not_hold_the_current_mode",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:battery",
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "integration"
+    ],
+    "reply:battery": [
+     "integration"
+    ],
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status",
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll"
+    ],
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:bt-version light.py::GodoxLight._on_status",
+    "reply:bt-version sensor.py::GodoxBatterySensor.async_update",
+    "reply:mcu-version light.py::GodoxLight._on_status",
+    "reply:mcu-version sensor.py::GodoxBatterySensor.async_update"
+   ]
+  },
+  {
+   "id": "ST-09",
+   "title": "What a light writes after a command, and after a panel change, depends on the family",
+   "group": "State",
+   "applies_to": "mcu:SH79F6442P|C1|C2|C3|C4|C5|C6|C7|C8",
+   "evidence": [
+    "docs/firmware/mcu/README.md#common-to-every-family",
+    "docs/live/sl60iibi.md#panel-changes",
+    "docs/live/sl60iibi.md#who-writes-the-cache"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_reading_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/config_flow.py",
+     "symbol": "_switching_fields",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_POWER_COMMANDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "CONF_READBACK",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "POLL_COMMAND_GUARD_SECONDS",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._apply_status",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "StatusResponse.is_report",
+     "layer": "library"
+    }
+   ],
+   "frames": [
+    "reply:status-record"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-10",
+   "title": "The vendor app never reads a light's mode or levels; it keeps its own copy and replays it",
+   "group": "State",
+   "applies_to": "app",
+   "evidence": [
+    "docs/apk/commands.md#what-opening-more-settings-sends",
+    "docs/apk/state.md#the-apps-model-of-a-lights-state"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "GodoxRuntimeData.async_write_register",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/models.py",
+     "symbol": "while_off_action",
+     "layer": "integration"
+    }
+   ],
+   "frames": [
+    "command:gel",
+    "surface:register-control-mode",
+    "surface:register-motion-recognize",
+    "surface:register-smoothness"
+   ],
+   "frames_marked_in": {
+    "command:gel": [],
+    "surface:register-control-mode": [
+     "integration"
+    ],
+    "surface:register-motion-recognize": [
+     "integration"
+    ],
+    "surface:register-smoothness": [
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:gel"
+   ],
+   "unmarked_paths_from": {
+    "command:gel": [
+     "light.py::GodoxLight.async_turn_off",
+     "light.py::GodoxLight.async_turn_on",
+     "select.py::GodoxColorChipSelect.async_select_option"
+    ]
+   },
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "ST-11",
+   "title": "`F0` byte 4 selects a dimming curve the light keeps, and a command without a curve choice resets it to linear",
+   "group": "State",
+   "applies_to": "mcu:C1|C3|C4|C5",
+   "evidence": [
+    "docs/apk/commands.md#v2-frames-8-bytes",
+    "docs/apk/state.md#what-each-action-writes-and-sends",
+    "docs/firmware/mcu/README.md#dimming-curve-f0-byte-4",
+    "docs/public-api/firmware-api.md#per-model-fields-of-the-product-api"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/const.py",
+     "symbol": "DIMMING_CURVE_UNSET",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._dimming_curve",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/select.py",
+     "symbol": "GodoxDimmingCurveSelect",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.set_params",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_cct_command",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_fan_command",
+     "layer": "library"
+    },
+    {
+     "path": "tests_ha/test_dimming_curve.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:cct",
+    "command:fan"
+   ],
+   "frames_marked_in": {
+    "command:cct": [
+     "library",
+     "integration"
+    ],
+    "command:fan": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "TR-01",
+   "title": "The Bluetooth chip forwards every vendor frame except `FD` to the MCU unchanged, without checking its CRC",
+   "group": "Transport and acknowledgement",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#3-vendor-receive-path-0x2ea0"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "TR-02",
+   "title": "Each reply is sent once, and an 8-byte reply never repeats",
+   "group": "Transport and acknowledgement",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+    "docs/live/sl60iibi.md#polling-around-a-command"
+   ],
+   "code": [
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController._handle_response",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_status_ack",
+     "layer": "library"
+    },
+    {
+     "path": "tests/test_status_record.py",
+     "symbol": "test_status_ack_frame",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "reply:status-record",
+    "surface:status-ack"
+   ],
+   "frames_marked_in": {
+    "reply:status-record": [
+     "library"
+    ],
+    "surface:status-ack": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "reply:status-record"
+   ],
+   "unmarked_paths_from": {
+    "reply:status-record": [
+     "light.py::GodoxLight._async_interval_poll",
+     "light.py::GodoxLight._on_status"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:battery controller.py::GodoxController._handle_response",
+    "reply:bt-version controller.py::GodoxController._handle_response",
+    "reply:mcu-version controller.py::GodoxController._handle_response"
+   ]
+  },
+  {
+   "id": "TR-03",
+   "title": "`B0` and `E0` belong to the UART; the phone never sees `B0` and never needs to send `E0`",
+   "group": "Transport and acknowledgement",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+    "docs/firmware/bt-chip.md#6-the-uart-link",
+    "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+    "docs/firmware/mcu/c7.md",
+    "docs/live/sl60iibi.md#polling-around-a-command"
+   ],
+   "code": [
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_status_ack",
+     "layer": "library"
+    }
+   ],
+   "frames": [
+    "surface:status-ack"
+   ],
+   "frames_marked_in": {
+    "surface:status-ack": [
+     "library"
+    ]
+   },
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "TR-04",
+   "title": "The Bluetooth chip resends a forwarded frame to the MCU once, unless the MCU answers `B0 A5`",
+   "group": "Transport and acknowledgement",
+   "applies_to": "bt:LK8620",
+   "evidence": [
+    "docs/firmware/bt-chip.md#forwarding-and-the-one-retry-to-the-mcu"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "TR-05",
+   "title": "Register frames (`FC`) are answered with `AC`, routed back to the requester only",
+   "group": "Transport and acknowledgement",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/apk/commands.md#register-protocol-0xfc--0xac",
+    "docs/firmware/bt-chip.md#fc-0x2f92"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "TR-07",
+   "title": "A light without the register does not answer a register read",
+   "group": "Transport and acknowledgement",
+   "applies_to": "model:003A",
+   "evidence": [
+    "docs/live/sl60iibi.md#register-reads"
+   ],
+   "code": [],
+   "frames": [],
+   "frames_marked_in": {},
+   "frames_without_a_marked_point": [],
+   "unmarked_paths_from": {},
+   "code_outside_its_frames": []
+  },
+  {
+   "id": "VR-01",
+   "title": "`FD 02` returns the Bluetooth firmware version, compiled into the image",
+   "group": "Versions",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+    "docs/apk/mesh.md#advertisements-the-app-reads",
+    "docs/firmware/bt-chip.md#42-fd-02-ble-version-0x3016",
+    "docs/firmware/bt-chip.md#8-advertising-0x2d94",
+    "docs/firmware/bt-chip.md#the-variant-byte",
+    "docs/live/sl200iiibi.md#versions",
+    "docs/live/sl60iibi.md#versions",
+    "docs/public-api/firmware-api.md#trap-supportradioids-is-filtered-to-your-request"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_read_versions",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_added_to_hass",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/mesh.py",
+     "symbol": "GodoxMeshLink.async_request_version",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_version",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "build_version_request",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "parse_version_response",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests_ha/test_versions.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:bt-version"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library",
+     "integration"
+    ],
+    "reply:bt-version": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll",
+     "light.py::GodoxLight._on_status",
+     "sensor.py::GodoxBatterySensor._async_timed_update"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:mcu-version light.py::GodoxLight._async_read_versions"
+   ]
+  },
+  {
+   "id": "VR-02",
+   "title": "`FD 03` returns the MCU version block the Bluetooth chip holds",
+   "group": "Versions",
+   "applies_to": "bt",
+   "evidence": [
+    "docs/firmware/bt-chip.md#12-open-questions",
+    "docs/firmware/bt-chip.md#43-fd-03-mcu-version-0x2f44-and-the-block-at-0x84b15c",
+    "docs/firmware/bt-chip.md#anchors",
+    "docs/firmware/mcu/c4.md#reports",
+    "docs/live/sl200iiibi.md#versions",
+    "docs/live/sl60iibi.md#versions"
+   ],
+   "code": [
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight._async_read_versions",
+     "layer": "integration"
+    },
+    {
+     "path": "custom_components/godox_mesh/light.py",
+     "symbol": "GodoxLight.async_added_to_hass",
+     "layer": "integration"
+    },
+    {
+     "path": "src/godox_mesh_bt/controller.py",
+     "symbol": "GodoxController.request_mcu_version",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/protocol.py",
+     "symbol": "McuVersion.is_unset",
+     "layer": "library"
+    },
+    {
+     "path": "src/godox_mesh_bt/research/live_probe.py",
+     "symbol": "verify",
+     "layer": "research"
+    },
+    {
+     "path": "tests/test_status_matching.py",
+     "symbol": "test_an_sl_rf_echo_of_the_request_is_unset",
+     "layer": "tests"
+    },
+    {
+     "path": "tests_ha/test_versions.py",
+     "symbol": "",
+     "layer": "tests"
+    }
+   ],
+   "frames": [
+    "command:status",
+    "reply:mcu-version"
+   ],
+   "frames_marked_in": {
+    "command:status": [
+     "library",
+     "integration"
+    ],
+    "reply:mcu-version": [
+     "library",
+     "integration"
+    ]
+   },
+   "frames_without_a_marked_point": [
+    "command:status"
+   ],
+   "unmarked_paths_from": {
+    "command:status": [
+     "light.py::GodoxLight._async_interval_poll",
+     "light.py::GodoxLight._on_status",
+     "sensor.py::GodoxBatterySensor._async_timed_update"
+    ]
+   },
+   "code_outside_its_frames": [
+    "reply:bt-version light.py::GodoxLight._async_read_versions"
+   ]
+  }
+ ],
+ "capabilities": [
+  {
+   "attribute": "attachment",
+   "keys": [
+    "attachment"
+   ],
+   "catalogue_fields": [
+    "attachmentSupport"
+   ],
+   "derived": [],
+   "read_by": [
+    "switch.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "boots_on",
+   "keys": [
+    "boots_on"
+   ],
+   "catalogue_fields": [
+    "(mcu-families.json)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "light.py::GodoxLight._availability_changed"
+   ]
+  },
+  {
+   "attribute": "brightness_steps",
+   "keys": [
+    "brightness_steps"
+   ],
+   "catalogue_fields": [
+    "luminance"
+   ],
+   "derived": [],
+   "read_by": [
+    "light.py::GodoxLight._brightness_pct"
+   ]
+  },
+  {
+   "attribute": "chip",
+   "keys": [
+    "chip"
+   ],
+   "catalogue_fields": [
+    "(firmware coverage)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "models.py::node_device_info"
+   ]
+  },
+  {
+   "attribute": "color_chip_version",
+   "keys": [
+    "color_chip_version"
+   ],
+   "catalogue_fields": [
+    "colorChipVersion"
+   ],
+   "derived": [
+    "color_chip_by_label",
+    "color_chip_frame",
+    "color_chips"
+   ],
+   "read_by": [
+    "models.py::GodoxRuntimeData.async_send_color_chip",
+    "select.py::GodoxColorChipSelect.__init__",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "control_modes",
+   "keys": [
+    "control_modes"
+   ],
+   "catalogue_fields": [
+    "controlMode"
+   ],
+   "derived": [],
+   "read_by": [
+    "select.py::GodoxControlModeSelect.__init__",
+    "select.py::GodoxControlModeSelect._pair",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "dimming_curve",
+   "keys": [
+    "dimming_curve"
+   ],
+   "catalogue_fields": [
+    "dimmingCurveMode"
+   ],
+   "derived": [],
+   "read_by": [
+    "light.py::GodoxLight._dimming_curve",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "effect_version",
+   "keys": [
+    "effect_version"
+   ],
+   "catalogue_fields": [
+    "effectVersion"
+   ],
+   "derived": [],
+   "read_by": [
+    "light.py::GodoxLight._async_send_effect",
+    "light.py::GodoxLight._effect_readback",
+    "number.py::GodoxEffectSpeedNumber.__init__"
+   ]
+  },
+  {
+   "attribute": "effects",
+   "keys": [
+    "effect_version",
+    "effects",
+    "gears"
+   ],
+   "catalogue_fields": [
+    "effectType",
+    "effectVersion"
+   ],
+   "derived": [
+    "effect_by_name",
+    "max_effect_speed"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__",
+    "light.py::GodoxLight._async_restore",
+    "light.py::GodoxLight._async_send_effect",
+    "light.py::GodoxLight._effect_symbol",
+    "light.py::GodoxLight.async_turn_on",
+    "number.py::GodoxEffectSpeedNumber.extra_state_attributes",
+    "number.py::GodoxEffectSpeedNumber.native_max_value",
+    "number.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "fan_modes",
+   "keys": [
+    "fan_modes"
+   ],
+   "catalogue_fields": [
+    "fanSpeedModes"
+   ],
+   "derived": [
+    "fan_mode_by_name"
+   ],
+   "read_by": [
+    "select.py::GodoxFanModeSelect.__init__",
+    "select.py::GodoxFanModeSelect.async_select_option",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "frequencies",
+   "keys": [
+    "frequencies"
+   ],
+   "catalogue_fields": [
+    "frequency"
+   ],
+   "derived": [],
+   "read_by": [
+    "select.py::GodoxControlModeSelect.__init__",
+    "select.py::GodoxControlModeSelect._pair",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "gm_max",
+   "keys": [
+    "gm_max"
+   ],
+   "catalogue_fields": [
+    "greenMagenta"
+   ],
+   "derived": [
+    "has_tint"
+   ],
+   "read_by": [
+    "light.py::GodoxLight._async_send_color",
+    "number.py::GodoxTintNumber.__init__",
+    "number.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "gm_min",
+   "keys": [
+    "gm_min"
+   ],
+   "catalogue_fields": [
+    "greenMagenta"
+   ],
+   "derived": [
+    "has_tint"
+   ],
+   "read_by": [
+    "light.py::GodoxLight._async_send_color",
+    "number.py::GodoxTintNumber.__init__",
+    "number.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "has_battery",
+   "keys": [
+    "battery"
+   ],
+   "catalogue_fields": [
+    "batteryType"
+   ],
+   "derived": [],
+   "read_by": [
+    "config_flow.py::_light_settings_fields",
+    "sensor.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "max_kelvin",
+   "keys": [
+    "max_kelvin"
+   ],
+   "catalogue_fields": [
+    "colorTemp"
+   ],
+   "derived": [
+    "color_mode",
+    "color_modes",
+    "color_modes_for",
+    "is_daylight",
+    "supports_cct"
+   ],
+   "read_by": [
+    "config_flow.py::_reading_fields",
+    "light.py::GodoxLight.__init__",
+    "light.py::GodoxLight.max_color_temp_kelvin",
+    "select.py::GodoxCctRangeSelect.extra_state_attributes"
+   ]
+  },
+  {
+   "attribute": "min_kelvin",
+   "keys": [
+    "min_kelvin"
+   ],
+   "catalogue_fields": [
+    "colorTemp"
+   ],
+   "derived": [
+    "color_mode",
+    "color_modes",
+    "color_modes_for",
+    "is_daylight",
+    "supports_cct"
+   ],
+   "read_by": [
+    "config_flow.py::_reading_fields",
+    "light.py::GodoxLight.__init__",
+    "light.py::GodoxLight.min_color_temp_kelvin",
+    "select.py::GodoxCctRangeSelect.extra_state_attributes"
+   ]
+  },
+  {
+   "attribute": "modes",
+   "keys": [
+    "modes"
+   ],
+   "catalogue_fields": [
+    "modeType"
+   ],
+   "derived": [
+    "color_chip_by_label",
+    "color_chips",
+    "color_mode",
+    "color_modes",
+    "color_modes_for",
+    "supports_xy"
+   ],
+   "read_by": [
+    "config_flow.py::GodoxOptionsFlow.async_step_node_settings",
+    "config_flow.py::_light_settings_fields",
+    "light.py::GodoxLight.__init__",
+    "models.py::GodoxRuntimeData.async_send_color_chip",
+    "number.py::async_setup_entry",
+    "select.py::GodoxColorChipSelect.__init__",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "name",
+   "keys": [
+    "name"
+   ],
+   "catalogue_fields": [
+    "productName"
+   ],
+   "derived": [],
+   "read_by": [
+    "config_flow.py::_model_detection_note",
+    "config_flow.py::_model_note",
+    "config_flow.py::_model_selector",
+    "models.py::node_device_info"
+   ]
+  },
+  {
+   "attribute": "note",
+   "keys": [
+    "note"
+   ],
+   "catalogue_fields": [
+    "(model-notes.json)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "config_flow.py::_model_note"
+   ]
+  },
+  {
+   "attribute": "poll_cct_default",
+   "keys": [
+    "poll_cct_default"
+   ],
+   "catalogue_fields": [
+    "(model-notes.json)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "config_flow.py::GodoxConfigFlow.async_step_settings",
+    "config_flow.py::GodoxOptionsFlow.async_step_node_settings"
+   ]
+  },
+  {
+   "attribute": "readback_default",
+   "keys": [
+    "readback_default"
+   ],
+   "catalogue_fields": [
+    "(model-notes.json)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "config_flow.py::GodoxConfigFlow.async_step_settings",
+    "config_flow.py::GodoxOptionsFlow.async_step_node_settings"
+   ]
+  },
+  {
+   "attribute": "rgb_channels",
+   "keys": [
+    "rgb_channels"
+   ],
+   "catalogue_fields": [
+    "rgb"
+   ],
+   "derived": [
+    "color_mode",
+    "color_modes",
+    "color_modes_for",
+    "rgb_color_mode"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__"
+   ]
+  },
+  {
+   "attribute": "rgb_display",
+   "keys": [
+    "rgb_display"
+   ],
+   "catalogue_fields": [
+    "rgbDisplay"
+   ],
+   "derived": [],
+   "read_by": [
+    "light.py::GodoxLight._async_send_channels"
+   ]
+  },
+  {
+   "attribute": "selfie_max_kelvin",
+   "keys": [
+    "selfie_max_kelvin"
+   ],
+   "catalogue_fields": [
+    "colorTemp"
+   ],
+   "derived": [
+    "has_selfie_cct"
+   ],
+   "read_by": [
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight.max_color_temp_kelvin",
+    "light.py::GodoxLight.min_color_temp_kelvin",
+    "select.py::GodoxCctRangeSelect.extra_state_attributes",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "selfie_min_kelvin",
+   "keys": [
+    "selfie_min_kelvin"
+   ],
+   "catalogue_fields": [
+    "colorTemp"
+   ],
+   "derived": [
+    "has_selfie_cct"
+   ],
+   "read_by": [
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight.max_color_temp_kelvin",
+    "light.py::GodoxLight.min_color_temp_kelvin",
+    "select.py::GodoxCctRangeSelect.extra_state_attributes",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "smoothness_modes",
+   "keys": [
+    "smoothness_modes"
+   ],
+   "catalogue_fields": [
+    "smoothness"
+   ],
+   "derived": [],
+   "read_by": [
+    "select.py::GodoxSmoothnessSelect.__init__",
+    "select.py::async_setup_entry"
+   ]
+  },
+  {
+   "attribute": "while_off",
+   "keys": [
+    "while_off"
+   ],
+   "catalogue_fields": [
+    "(mcu-families.json)",
+    "radioId"
+   ],
+   "derived": [],
+   "read_by": [
+    "models.py::while_off_action"
+   ]
+  }
+ ],
+ "settings": [
+  {
+   "option": "CONF_BATTERY_INTERVAL",
+   "key": "battery_interval",
+   "in_settings_form": true,
+   "node_attribute": "battery_interval",
+   "default": [
+    "DEFAULT_BATTERY_INTERVAL"
+   ],
+   "read_by": [
+    "sensor.py::GodoxBatterySensor.async_added_to_hass"
+   ],
+   "used_in": [
+    "config_flow.py::_battery_fields",
+    "config_flow.py::_light_settings_from_input",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_DEVICE_KEY",
+   "key": "device_key",
+   "in_settings_form": false,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device"
+   ]
+  },
+  {
+   "option": "CONF_MAC",
+   "key": "mac",
+   "in_settings_form": false,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "__init__.py::async_remove_config_entry_device",
+    "__init__.py::async_remove_entry",
+    "__init__.py::async_setup_entry",
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._configured_addresses",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow.async_step_provision_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device"
+   ]
+  },
+  {
+   "option": "CONF_MESH",
+   "key": "mesh",
+   "in_settings_form": false,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "__init__.py::async_setup_entry",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device",
+    "config_flow.py::_occupied_addresses",
+    "entry_options.py::migrated_options"
+   ]
+  },
+  {
+   "option": "CONF_MESH_STATE_JSON",
+   "key": "mesh_state_json",
+   "in_settings_form": true,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "config_flow.py::GodoxConfigFlow.async_step_mesh_state"
+   ]
+  },
+  {
+   "option": "CONF_MODEL",
+   "key": "model",
+   "in_settings_form": false,
+   "node_attribute": "model",
+   "default": [],
+   "read_by": [
+    "models.py::node_device_info"
+   ],
+   "used_in": [
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_NODES",
+   "key": "nodes",
+   "in_settings_form": true,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "__init__.py::async_remove_config_entry_device",
+    "__init__.py::async_remove_entry",
+    "__init__.py::async_setup_entry",
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._configured_addresses",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow._complete_set_model",
+    "config_flow.py::GodoxOptionsFlow._model_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_change_model",
+    "config_flow.py::GodoxOptionsFlow.async_step_provision_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_remove_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_node",
+    "config_flow.py::_occupied_addresses",
+    "entry_options.py::migrated_options",
+    "entry_options.py::nodes_from_entry",
+    "entry_options.py::options_without"
+   ]
+  },
+  {
+   "option": "CONF_NODE_ADDRESS",
+   "key": "node_address",
+   "in_settings_form": false,
+   "node_attribute": "address",
+   "default": [],
+   "read_by": [
+    "__init__.py::_async_prune_devices",
+    "__init__.py::async_setup_entry",
+    "light.py::GodoxLight.__init__",
+    "light.py::GodoxLight._apply_status",
+    "light.py::GodoxLight._async_cct_range_changed",
+    "light.py::GodoxLight._async_coordinate_changed",
+    "light.py::GodoxLight._async_effect_speed_changed",
+    "light.py::GodoxLight._async_gel_changed",
+    "light.py::GodoxLight._async_interval_poll",
+    "light.py::GodoxLight._async_power_off",
+    "light.py::GodoxLight._async_power_on",
+    "light.py::GodoxLight._async_probe_record",
+    "light.py::GodoxLight._async_read_versions",
+    "light.py::GodoxLight._async_restore",
+    "light.py::GodoxLight._async_send_channels",
+    "light.py::GodoxLight._async_send_color",
+    "light.py::GodoxLight._async_send_effect",
+    "light.py::GodoxLight._async_tint_changed",
+    "light.py::GodoxLight._dimming_curve",
+    "light.py::GodoxLight._gel",
+    "light.py::GodoxLight._leave_gel",
+    "light.py::GodoxLight._on_status",
+    "light.py::GodoxLight._selfie",
+    "light.py::GodoxLight._set_effect",
+    "light.py::GodoxLight._set_on",
+    "light.py::GodoxLight.async_added_to_hass",
+    "light.py::GodoxLight.async_turn_off",
+    "light.py::GodoxLight.async_turn_on",
+    "light.py::GodoxLight.async_update",
+    "light.py::GodoxLight.available",
+    "models.py::GodoxRuntimeData.async_send_color_chip",
+    "models.py::GodoxRuntimeData.async_write_register",
+    "models.py::node_device_info",
+    "number.py::GodoxChromaticityNumber.__init__",
+    "number.py::GodoxChromaticityNumber._pair",
+    "number.py::GodoxChromaticityNumber.async_added_to_hass",
+    "number.py::GodoxChromaticityNumber.async_set_native_value",
+    "number.py::GodoxEffectSpeedNumber.__init__",
+    "number.py::GodoxEffectSpeedNumber._effect_changed",
+    "number.py::GodoxEffectSpeedNumber._restore",
+    "number.py::GodoxEffectSpeedNumber.async_set_native_value",
+    "number.py::GodoxEffectSpeedNumber.native_max_value",
+    "number.py::GodoxTintNumber.__init__",
+    "number.py::GodoxTintNumber.async_added_to_hass",
+    "number.py::GodoxTintNumber.async_set_native_value",
+    "select.py::GodoxCctRangeSelect.__init__",
+    "select.py::GodoxCctRangeSelect.async_added_to_hass",
+    "select.py::GodoxCctRangeSelect.async_select_option",
+    "select.py::GodoxColorChipSelect.__init__",
+    "select.py::GodoxColorChipSelect.async_added_to_hass",
+    "select.py::GodoxColorChipSelect.async_select_option",
+    "select.py::GodoxControlModeSelect.__init__",
+    "select.py::GodoxControlModeSelect._pair",
+    "select.py::GodoxControlModeSelect.async_added_to_hass",
+    "select.py::GodoxControlModeSelect.async_select_option",
+    "select.py::GodoxDimmingCurveSelect.__init__",
+    "select.py::GodoxDimmingCurveSelect._store",
+    "select.py::GodoxDimmingCurveSelect.async_select_option",
+    "select.py::GodoxFanModeSelect.__init__",
+    "select.py::GodoxFanModeSelect.async_select_option",
+    "select.py::GodoxSmoothnessSelect.__init__",
+    "select.py::GodoxSmoothnessSelect.async_select_option",
+    "sensor.py::GodoxBatterySensor.__init__",
+    "sensor.py::GodoxBatterySensor.async_update",
+    "sensor.py::GodoxBatterySensor.available",
+    "switch.py::GodoxAttachmentSwitch.__init__",
+    "switch.py::GodoxAttachmentSwitch._async_set"
+   ],
+   "used_in": [
+    "__init__.py::async_remove_config_entry_device",
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow._complete_set_model",
+    "config_flow.py::GodoxOptionsFlow._model_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_change_model",
+    "config_flow.py::GodoxOptionsFlow.async_step_remove_node",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_node",
+    "config_flow.py::_occupied_addresses",
+    "entry_options.py::migrated_options",
+    "entry_options.py::nodes_from_entry",
+    "entry_options.py::options_without"
+   ]
+  },
+  {
+   "option": "CONF_NUM_ELEMENTS",
+   "key": "num_elements",
+   "in_settings_form": false,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow.async_step_reprovision_device",
+    "config_flow.py::_occupied_addresses",
+    "entry_options.py::options_without"
+   ]
+  },
+  {
+   "option": "CONF_POLL_BRIGHTNESS",
+   "key": "poll_brightness",
+   "in_settings_form": true,
+   "node_attribute": "poll_brightness",
+   "default": [
+    "True"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_reading_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_POLL_CCT",
+   "key": "poll_cct",
+   "in_settings_form": true,
+   "node_attribute": "poll_cct",
+   "default": [
+    "True"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_reading_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_POLL_INTERVAL",
+   "key": "poll_interval",
+   "in_settings_form": true,
+   "node_attribute": "poll_interval",
+   "default": [
+    "DEFAULT_POLL_INTERVAL"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.async_added_to_hass"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_reading_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_POWER_COMMANDS",
+   "key": "power_commands",
+   "in_settings_form": true,
+   "node_attribute": "power_commands",
+   "default": [
+    "False"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__",
+    "models.py::while_off_action"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_switching_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_POWER_ON_FIRST",
+   "key": "power_on_first",
+   "in_settings_form": true,
+   "node_attribute": "power_on_first",
+   "default": [
+    "False"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_switching_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_RADIO_ID",
+   "key": "radio_id",
+   "in_settings_form": true,
+   "node_attribute": "radio_id",
+   "default": [],
+   "read_by": [
+    "__init__.py::async_setup_entry"
+   ],
+   "used_in": [
+    "config_flow.py::GodoxConfigFlow._complete_join",
+    "config_flow.py::GodoxConfigFlow._finish_entry",
+    "config_flow.py::GodoxConfigFlow.async_step_join_model",
+    "config_flow.py::GodoxConfigFlow.async_step_model",
+    "config_flow.py::GodoxOptionsFlow._complete_provision",
+    "config_flow.py::GodoxOptionsFlow._complete_set_model",
+    "config_flow.py::GodoxOptionsFlow.async_step_provision_model",
+    "config_flow.py::GodoxOptionsFlow.async_step_set_model",
+    "config_flow.py::_model_form_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_READBACK",
+   "key": "readback",
+   "in_settings_form": true,
+   "node_attribute": "readback",
+   "default": [
+    "False"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__",
+    "light.py::GodoxLight.async_added_to_hass"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_from_input",
+    "config_flow.py::_reading_fields",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_READ_BATTERY",
+   "key": "read_battery",
+   "in_settings_form": true,
+   "node_attribute": "read_battery",
+   "default": [
+    "True"
+   ],
+   "read_by": [
+    "sensor.py::async_setup_entry"
+   ],
+   "used_in": [
+    "config_flow.py::_battery_fields",
+    "config_flow.py::_light_settings_from_input",
+    "entry_options.py::nodes_from_entry"
+   ]
+  },
+  {
+   "option": "CONF_RETIRED_ADDRESSES",
+   "key": "retired_addresses",
+   "in_settings_form": false,
+   "node_attribute": null,
+   "default": [],
+   "read_by": [],
+   "used_in": [
+    "config_flow.py::_occupied_addresses",
+    "entry_options.py::options_without"
+   ]
+  },
+  {
+   "option": "CONF_USE_XY",
+   "key": "use_xy",
+   "in_settings_form": true,
+   "node_attribute": "use_xy",
+   "default": [
+    "False"
+   ],
+   "read_by": [
+    "light.py::GodoxLight.__init__",
+    "number.py::async_setup_entry"
+   ],
+   "used_in": [
+    "config_flow.py::_light_settings_fields",
+    "config_flow.py::_light_settings_from_input",
+    "entry_options.py::nodes_from_entry"
+   ]
+  }
+ ],
+ "tests": {
+  "_handle_response": [
+   "tests/test_battery_readback.py",
+   "tests/test_controller_status.py",
+   "tests/test_status_matching.py",
+   "tests/test_version_readback.py"
+  ],
+  "_on_heard": [
+   "tests_ha/test_poll_while_busy.py"
+  ],
+  "_on_status": [
+   "tests_ha/conftest.py",
+   "tests_ha/test_poll_while_busy.py",
+   "tests_ha/test_power_mode.py"
+  ],
+  "async_request_battery": [
+   "tests_ha/test_mesh_link.py"
+  ],
+  "async_set_light": [
+   "tests_ha/test_lifecycle.py"
+  ],
+  "async_turn_on": [
+   "tests_ha/test_lifecycle.py"
+  ],
+  "async_update": [
+   "tests_ha/test_effect_speed.py"
+  ],
+  "build_battery_request": [
+   "tests/test_battery_readback.py"
+  ],
+  "build_cct_command": [
+   "tests/test_input_validation.py",
+   "tests/test_protocol_spec.py"
+  ],
+  "build_color_chip_command": [
+   "tests/test_input_validation.py",
+   "tests/test_protocol_spec.py",
+   "tests_ha/test_gel_mode.py",
+   "tests_ha/test_light_color.py",
+   "tests_ha/test_while_off.py"
+  ],
+  "build_control_mode_command": [
+   "tests_ha/test_more_settings.py"
+  ],
+  "build_effect_command": [
+   "tests/test_v2_status.py"
+  ],
+  "build_fan_command": [
+   "tests/test_protocol_spec.py",
+   "tests/test_v2_status.py"
+  ],
+  "build_fx_color_block_command": [
+   "tests/test_input_validation.py",
+   "tests/test_protocol_color_blocks.py"
+  ],
+  "build_fx_command": [
+   "tests/test_fx_v3_app_bytes.py",
+   "tests/test_input_validation.py",
+   "tests/test_protocol_color_blocks.py",
+   "tests/test_protocol_spec.py"
+  ],
+  "build_fx_rainbow_command": [
+   "tests/test_fx_v3_app_bytes.py"
+  ],
+  "build_hsi_command": [
+   "tests/test_protocol_spec.py",
+   "tests_ha/test_light_color.py"
+  ],
+  "build_motion_recognize_command": [
+   "tests_ha/test_more_settings.py"
+  ],
+  "build_rgb_ex_command": [
+   "tests/test_protocol_spec.py"
+  ],
+  "build_rgb_wide_command": [
+   "tests/test_protocol_spec.py",
+   "tests_ha/test_light_color.py"
+  ],
+  "build_rgbw_command": [
+   "tests/test_protocol_spec.py",
+   "tests_ha/test_light_color.py"
+  ],
+  "build_selfie_cct_command": [
+   "tests/test_input_validation.py",
+   "tests_ha/test_more_settings.py"
+  ],
+  "build_smoothness_command": [
+   "tests_ha/test_more_settings.py",
+   "tests_ha/test_while_off.py"
+  ],
+  "build_status_ack": [
+   "tests/test_status_record.py"
+  ],
+  "build_status_request": [
+   "tests/test_protocol_spec.py",
+   "tests/test_status_record.py",
+   "tests/test_v2_status.py"
+  ],
+  "build_v2_command": [
+   "tests/test_controller.py",
+   "tests/test_protocol_spec.py",
+   "tests/test_status_matching.py",
+   "tests/test_v2_commands.py",
+   "tests/test_v2_status.py",
+   "tests_ha/test_effect_speed.py",
+   "tests_ha/test_light_color.py",
+   "tests_ha/test_power_cut.py"
+  ],
+  "build_v3_command": [
+   "tests/test_v3_commands.py"
+  ],
+  "build_version_request": [
+   "tests/test_version_readback.py"
+  ],
+  "build_xy_command": [
+   "tests/test_protocol_spec.py",
+   "tests_ha/test_control_resends.py",
+   "tests_ha/test_light_color.py"
+  ],
+  "note_poll": [
+   "tests_ha/test_versions.py"
+  ],
+  "parse_battery_power_response": [
+   "tests/test_v2_commands.py"
+  ],
+  "parse_mcu_version_response": [
+   "tests/test_status_matching.py",
+   "tests_ha/test_versions.py"
+  ],
+  "parse_status_response": [
+   "tests/test_status_matching.py",
+   "tests/test_status_record.py",
+   "tests/test_v2_status.py",
+   "tests_ha/test_effect_speed.py",
+   "tests_ha/test_poll_while_busy.py",
+   "tests_ha/test_polling.py",
+   "tests_ha/test_power_cut.py",
+   "tests_ha/test_power_mode.py"
+  ],
+  "parse_v2_payload": [
+   "tests/test_v2_commands.py"
+  ],
+  "parse_version_response": [
+   "tests/test_version_readback.py"
+  ],
+  "power_off": [
+   "tests/test_hardware_controller.py",
+   "tests_ha/test_light.py",
+   "tests_ha/test_power_mode.py"
+  ],
+  "power_on": [
+   "tests/test_controller.py",
+   "tests/test_controller_multinode.py",
+   "tests/test_hardware_controller.py",
+   "tests_ha/test_light.py",
+   "tests_ha/test_power_mode.py"
+  ],
+  "request_battery": [
+   "tests/test_battery_readback.py"
+  ],
+  "request_status": [
+   "tests/test_battery_readback.py",
+   "tests/test_controller_status.py",
+   "tests/test_status_matching.py"
+  ],
+  "request_version": [
+   "tests/test_version_readback.py"
+  ],
+  "send_status_probe": [
+   "tests/test_status_matching.py"
+  ],
+  "set_effect": [
+   "tests/test_controller_status.py",
+   "tests_ha/test_effect_speed.py",
+   "tests_ha/test_effects.py"
+  ],
+  "set_fan_mode": [
+   "tests/test_controller_status.py"
+  ],
+  "set_params": [
+   "tests/test_controller.py",
+   "tests/test_controller_multinode.py",
+   "tests/test_hardware_controller.py",
+   "tests_ha/test_lifecycle.py",
+   "tests_ha/test_light.py"
+  ]
+ },
+ "gaps": {
+  "frames_with_no_evidence": [],
+  "frames_the_integration_never_sends": [
+   "surface:effect-rainbow",
+   "surface:raw-v3",
+   "surface:register-structured",
+   "surface:status-ack"
+  ],
+  "replies_the_integration_never_reads": [
+   "reply:v2-frame"
+  ],
+  "builders_nothing_calls": [
+   "build_fx_rainbow_command",
+   "build_rgb_ex_command",
+   "build_status_ack"
+  ],
+  "conclusions_no_code_marks": [
+   "FX-02",
+   "GL-01",
+   "PW-02",
+   "RB-02",
+   "RB-13",
+   "ST-02",
+   "ST-03",
+   "ST-06",
+   "TR-01",
+   "TR-04",
+   "TR-05",
+   "TR-07"
+  ],
+  "conclusions_marked_only_in_tests_or_research": [
+   "GL-01"
+  ],
+  "conclusion_frames_without_a_marked_point": [
+   "FX-03 command:effect",
+   "FX-05 reply:status-record",
+   "PW-07 command:cct",
+   "PW-07 command:effect",
+   "PW-07 command:hsi",
+   "PW-07 command:rgb",
+   "PW-07 command:rgbw",
+   "PW-07 command:xy",
+   "PW-07 reply:status-record",
+   "PW-07 surface:effect-colour-block",
+   "PW-07 surface:register-selfie-cct",
+   "RB-01 reply:status-record",
+   "RB-03 reply:status-record",
+   "RB-05 command:status",
+   "RB-06 command:status",
+   "RB-07 command:status",
+   "RB-08 reply:status-record",
+   "RB-10 reply:status-record",
+   "RB-11 reply:status-record",
+   "RB-14 reply:status-record",
+   "RB-15 reply:status-record",
+   "RB-16 reply:status-record",
+   "ST-08 command:status",
+   "ST-08 reply:status-record",
+   "ST-09 reply:status-record",
+   "ST-10 command:gel",
+   "TR-02 reply:status-record",
+   "VR-01 command:status",
+   "VR-02 command:status"
+  ],
+  "code_marked_outside_its_conclusions_frames": [
+   "FX-04 surface:effect-colour-block light.py::GodoxLight._async_send_effect",
+   "RB-04 command:status controller.py::GodoxController.request_status",
+   "RB-04 command:status mesh.py::GodoxMeshLink.async_probe_status",
+   "RB-04 reply:battery controller.py::GodoxController._handle_response",
+   "RB-04 reply:bt-version controller.py::GodoxController._handle_response",
+   "RB-04 reply:mcu-version controller.py::GodoxController._handle_response",
+   "RB-06 reply:bt-version light.py::GodoxLight._on_status",
+   "RB-06 reply:mcu-version light.py::GodoxLight._on_status",
+   "RB-07 reply:battery controller.py::GodoxController._handle_response",
+   "RB-07 reply:bt-version controller.py::GodoxController._handle_response",
+   "RB-07 reply:mcu-version controller.py::GodoxController._handle_response",
+   "RB-08 command:status light.py::GodoxLight._async_interval_poll",
+   "RB-08 reply:battery controller.py::GodoxController._handle_response",
+   "RB-08 reply:bt-version controller.py::GodoxController._handle_response",
+   "RB-08 reply:bt-version light.py::GodoxLight._async_interval_poll",
+   "RB-08 reply:mcu-version controller.py::GodoxController._handle_response",
+   "RB-08 reply:mcu-version light.py::GodoxLight._async_interval_poll",
+   "RB-10 command:cct light.py::GodoxLight.async_turn_off",
+   "RB-10 command:cct light.py::GodoxLight.async_turn_on",
+   "RB-10 command:effect light.py::GodoxLight.async_turn_off",
+   "RB-10 command:effect light.py::GodoxLight.async_turn_on",
+   "RB-10 command:gel light.py::GodoxLight.async_turn_off",
+   "RB-10 command:gel light.py::GodoxLight.async_turn_on",
+   "RB-10 command:hsi light.py::GodoxLight.async_turn_off",
+   "RB-10 command:hsi light.py::GodoxLight.async_turn_on",
+   "RB-10 command:rgb light.py::GodoxLight.async_turn_off",
+   "RB-10 command:rgb light.py::GodoxLight.async_turn_on",
+   "RB-10 command:rgbw light.py::GodoxLight.async_turn_off",
+   "RB-10 command:rgbw light.py::GodoxLight.async_turn_on",
+   "RB-10 command:xy light.py::GodoxLight.async_turn_off",
+   "RB-10 command:xy light.py::GodoxLight.async_turn_on",
+   "RB-10 surface:effect-colour-block light.py::GodoxLight.async_turn_off",
+   "RB-10 surface:effect-colour-block light.py::GodoxLight.async_turn_on",
+   "RB-10 surface:register-selfie-cct light.py::GodoxLight.async_turn_off",
+   "RB-10 surface:register-selfie-cct light.py::GodoxLight.async_turn_on",
+   "RB-14 command:status controller.py::GodoxController.request_status",
+   "RB-14 command:status light.py::GodoxLight._async_interval_poll",
+   "RB-14 reply:bt-version light.py::GodoxLight._async_interval_poll",
+   "RB-14 reply:mcu-version light.py::GodoxLight._async_interval_poll",
+   "RB-15 command:status controller.py::GodoxController.request_status",
+   "RB-15 command:status light.py::GodoxLight._on_status",
+   "RB-15 reply:bt-version light.py::GodoxLight._on_status",
+   "RB-15 reply:mcu-version light.py::GodoxLight._on_status",
+   "ST-01 command:power light.py::GodoxLight.async_turn_off",
+   "ST-01 command:power light.py::GodoxLight.async_turn_on",
+   "ST-01 surface:register-selfie-cct light.py::GodoxLight.async_turn_off",
+   "ST-01 surface:register-selfie-cct light.py::GodoxLight.async_turn_on",
+   "ST-01 surface:register-selfie-cct select.py::GodoxColorChipSelect.async_select_option",
+   "ST-04 command:power light.py::GodoxLight.async_turn_off",
+   "ST-04 command:power light.py::GodoxLight.async_turn_on",
+   "ST-05 command:status light.py::GodoxLight._availability_changed",
+   "ST-05 reply:bt-version light.py::GodoxLight._availability_changed",
+   "ST-05 reply:mcu-version light.py::GodoxLight._availability_changed",
+   "ST-07 command:status light.py::GodoxLight._availability_changed",
+   "ST-07 reply:bt-version light.py::GodoxLight._availability_changed",
+   "ST-07 reply:mcu-version light.py::GodoxLight._availability_changed",
+   "ST-08 reply:bt-version light.py::GodoxLight._on_status",
+   "ST-08 reply:bt-version sensor.py::GodoxBatterySensor.async_update",
+   "ST-08 reply:mcu-version light.py::GodoxLight._on_status",
+   "ST-08 reply:mcu-version sensor.py::GodoxBatterySensor.async_update",
+   "TR-02 reply:battery controller.py::GodoxController._handle_response",
+   "TR-02 reply:bt-version controller.py::GodoxController._handle_response",
+   "TR-02 reply:mcu-version controller.py::GodoxController._handle_response",
+   "VR-01 reply:mcu-version light.py::GodoxLight._async_read_versions",
+   "VR-02 reply:bt-version light.py::GodoxLight._async_read_versions"
+  ],
+  "capability_attributes_no_entity_reads": [],
+  "capability_attributes_without_a_catalogue_field": [],
+  "options_not_in_the_settings_form": [
+   "CONF_DEVICE_KEY",
+   "CONF_MAC",
+   "CONF_MESH",
+   "CONF_MODEL",
+   "CONF_NODE_ADDRESS",
+   "CONF_NUM_ELEMENTS",
+   "CONF_RETIRED_ADDRESSES"
+  ],
+  "options_without_a_node_attribute": [
+   "CONF_DEVICE_KEY",
+   "CONF_MAC",
+   "CONF_MESH",
+   "CONF_MESH_STATE_JSON",
+   "CONF_NODES",
+   "CONF_NUM_ELEMENTS",
+   "CONF_RETIRED_ADDRESSES"
+  ],
+  "options_no_entity_reads": [],
+  "options_with_conflicting_defaults": [],
+  "public_link_methods_on_no_protocol_chain": [
+   "GodoxMeshLink.address",
+   "GodoxMeshLink.async_provision_node",
+   "GodoxMeshLink.async_release",
+   "GodoxMeshLink.async_shutdown",
+   "GodoxMeshLink.gateway_address",
+   "GodoxMeshLink.last_command_at",
+   "GodoxMeshLink.last_heard_at",
+   "GodoxMeshLink.note_command",
+   "GodoxMeshLink.probed_at",
+   "GodoxMeshLink.proxy_node_address",
+   "GodoxMeshLink.register_status_handler"
+  ]
+ }
+}

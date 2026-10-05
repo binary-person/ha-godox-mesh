@@ -104,8 +104,9 @@ async def main() -> int:
     async def query(
         frame: bytes, label: str, expect: tuple[int, ...] | None = None
     ) -> bytes | None:
-        # The light retransmits replies until acknowledged, so a window can carry
-        # retries of an earlier answer. Select by sub-command rather than order.
+        # An 8-byte reply is sent once and never retransmitted (TR-02), but a
+        # late answer to an earlier query can still land in this window.
+        # Select by sub-command rather than order.
         replies.clear()
         s = controller.state
         pdu = pack_proxy_network_pdu(

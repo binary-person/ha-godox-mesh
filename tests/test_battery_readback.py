@@ -101,3 +101,26 @@ async def test_battery_and_status_replies_do_not_cross_wires(mesh_state) -> None
     )
     with pytest.raises(BatteryTimeout):
         await controller.request_battery(timeout=0.05)
+
+
+@pytest.mark.asyncio
+async def test_a_status_request_for_the_battery_record_is_answered(mesh_state) -> None:
+    controller, _ = _connected(mesh_state)
+    reply = bytes.fromhex("a6000000400000c7")
+
+    async def answer() -> None:
+        await asyncio.sleep(0)
+        controller._handle_response(_battery_pdu(mesh_state, reply))
+
+    task = asyncio.create_task(answer())
+    status = await controller.request_status(record=0xA6, timeout=1.0)
+    await task
+    assert status.sub_command == 0xA6
+
+
+@pytest.mark.asyncio
+async def test_a_late_battery_reply_does_not_answer_the_next_request(mesh_state) -> None:
+    controller, _ = _connected(mesh_state)
+    with pytest.raises(BatteryTimeout):
+        await controller.request_battery(timeout=0.01)
+    assert "battery" not in controller._reply_from

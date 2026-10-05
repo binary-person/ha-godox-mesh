@@ -1,142 +1,99 @@
 #!/usr/bin/env python3
-"""Generate ``docs/models.md`` -- the glanceable per-model support list.
+"""Render docs/consolidated/models/models.md and docs/consolidated/standing.md,
+and the per-feature counts quoted in the hand-written docs.
 
-One row per model, so someone can scan for their light and see, at a glance,
-what this integration gives it and how confident that support is. Everything is
-derived: the capability table this integration ships
-(``capabilities_data.json``) for what a model *gets*, and Godox's own product
-catalogue for what the vendor app can do that this integration does not.
+Both pages read ir/models.json and nothing else: the IR is where the sources are
+joined (scripts/build_ir.py). ``tests/test_models_doc_generated.py`` fails if
+either page is stale.
 
-Regenerate with ``uv run python scripts/generate_model_support.py`` (run
-``generate_capabilities.py`` first if the catalogue changed).
+The counts: every number the prose quotes about the model set sits in a
+``<!-- counts:NAME -->…<!-- /counts -->`` fence in one of ``FENCED``; this
+script rewrites what is between the fences from ``ir/models.json["counts"]``
+(and nothing else in those files), and the same test fails when a fence is
+stale or names a count that does not exist.
+
+Regenerate with ``uv run python scripts/generate_model_support.py`` after
+``uv run python scripts/build_ir.py``.
 """
+
+# produces: docs/consolidated/models/models.md
+# produces: docs/consolidated/standing.md
+# derives-from: ir/models.json
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
-CAPS = Path("custom_components/godox_mesh/capabilities_data.json")
-CATALOGUE = Path("reverse-artifacts/product-catalogue.json")
-# Hand-edited per-model verification and behaviour notes, keyed by radioId. This
-# is the single source of truth for which models are "Verified" (driven on real
-# hardware) and for the per-model notes shown in the table. See its own _note.
-NOTES = Path("docs/model_notes.json")
-OUT = Path("docs/models.md")
+REPO = Path(__file__).resolve().parents[1]
+IR = REPO / "ir" / "models.json"
+OUT = REPO / "docs" / "consolidated" / "models" / "models.md"
+STANDING = REPO / "docs" / "consolidated" / "standing.md"
+#: Hand-written docs whose count fences this script rewrites (only the fences).
+FENCED = [REPO / "README.md", REPO / "docs" / "consolidated" / "models" / "model-support.md",
+          REPO / "docs" / "consolidated" / "polling.md", REPO / "docs" / "consolidated" / "protocol.md"]
+FENCE = re.compile(r"<!-- counts:(?P<name>[a-z0-9_]+) -->(?P<body>.*?)<!-- /counts -->", re.DOTALL)
 
 
-def _load_notes() -> dict[str, dict]:
-    """radioId -> {verified: bool, notes: str}, from docs/model_notes.json."""
-    raw = json.loads(NOTES.read_text())
-    return {k.upper(): v for k, v in raw.items() if not k.startswith("_")}
+def render_count(name: str, counts: dict) -> str:
+    """What sits between the fences for one count."""
+    value = counts[name]
+    if name == "cct_ranges":
+        cells = [f"{k:<10} ×{v:<5}" for k, v in value.items()]
+        rows = ["  ".join(cells[i:i + 3]).rstrip() for i in range(0, len(cells), 3)]
+        return "\n```\n" + "\n".join(rows) + "\n```\n"
+    return str(value)
 
 
-def _modeset(product: dict) -> set[int]:
-    out: set[int] = set()
-    for m in product.get("modeType") or []:
-        try:
-            out.add(int(m))
-        except (TypeError, ValueError):
-            continue
-    return out
+def rewrite_fences(text: str, counts: dict) -> str:
+    """*text* with every count fence refilled; KeyError names an unknown count."""
+    return FENCE.sub(lambda m: f"<!-- counts:{m['name']} -->{render_count(m['name'], counts)}<!-- /counts -->", text)
+
+LABELS = {"readback": "readback", "poll_cct": "colour-temperature polling",
+          "poll_brightness": "brightness polling"}
 
 
-def _features(entry: dict) -> list[str]:
-    """The user-visible controls this integration gives a model, in order."""
-    feats: list[str] = []
-    if int(entry["min_kelvin"]) == int(entry["max_kelvin"]):
-        feats.append("brightness (fixed daylight)")
-    else:
-        feats.append("colour temperature")
-    if entry.get("gm_min", 0) != entry.get("gm_max", 0):
-        feats.append("tint")
-    modes = set(entry.get("modes") or ())
-    if "hsi" in modes:
-        feats.append("HSI colour")
-    if "rgb" in modes:
-        feats.append("RGB channels")
-    if "xy" in modes:
-        feats.append("CIE xy")
-    if "color_chip" in modes:
-        feats.append("gels")
-    if entry.get("effects"):
-        feats.append("effects")
-    if entry.get("selfie_min_kelvin", 0) != entry.get("selfie_max_kelvin", 0):
-        feats.append("selfie CCT")
-    if entry.get("fan"):
-        feats.append("fan")
-    if entry.get("control_modes"):
-        feats.append("control mode")
-    if entry.get("smoothness_modes"):
-        feats.append("dimming smoothness")
-    if entry.get("attachment"):
-        feats.append("accessory recognition")
-    if entry.get("battery"):
-        feats.append("battery")
-    return feats
+def _overrides(o: dict) -> str:
+    parts = [f"{LABELS.get(k, k)} {'on' if v else 'off'} by default" for k, v in o["defaults"].items()]
+    if o["note"]:
+        parts.append(o["note"])
+    return "; ".join(parts) or "—"
 
 
-def _not_supported(modes: set[int]) -> list[str]:
-    """App features this integration deliberately does not expose, per model."""
-    out: list[str] = []
-    if 17 in modes:
-        out.append("motorised accessory")  # separate device -- see model-support.md
-    if modes & {1000, 1001, 1002}:
-        out.append("pixel animations")  # LT1, library-only
-    return out
+def _row(rid: str, m: dict) -> str:
+    s, k = m["selectors"], m["kinds"]
+    cct = f"{k['cct'][0]}–{k['cct'][1]} K" if k["cct"] else "—"
+    if k["tint"]:
+        cct += f", tint ±{k['tint']}"
+    live = sum(1 for b in m["conclusions"].values() if b == "live")
+    cells = [
+        m["name"], f"`{rid}`", "Verified" if m["verified"] else "High",
+        ", ".join(m["bluetooth"]) or "—", m["mcu"]["family"] if m["mcu"] else "—", cct,
+        "yes" if k["hsi"] else "—",
+        f"`{s['effect_version']}` ({k['effects']})" if s["effect_version"] is not None else "—",
+        f"`{s['color_chip_version']}` ({k['gels']})" if s["color_chip_version"] is not None else "—",
+        f"`{s['rgb_display']}`" if s["rgb_display"] is not None else "—",
+        "yes" if k["xy"] else "—",
+        str(k["fan_modes"]) if k["fan_modes"] else "—",
+        ", ".join(m["not_in_ha"]) or "—", _overrides(m["overrides"]), str(live) if live else "",
+    ]
+    return "| " + " | ".join(cells) + " |"
 
 
-def _confidence(rid: str, notes: dict[str, dict]) -> tuple[int, str]:
-    """(sort key, label). Lower sort key = higher confidence.
-
-    Every model in the capability table is served a current mesh firmware image
-    (that is the gate for being in the table at all), so the only distinction
-    that remains is whether its light has actually been driven on hardware --
-    recorded as ``verified: true`` in docs/model_notes.json.
-    """
-    if notes.get(rid, {}).get("verified"):
-        return (0, "Verified")
-    return (1, "High")
-
-
-def main() -> int:
-    caps = json.loads(CAPS.read_text())
-    caps = {k.upper(): v for k, v in caps.items() if not k.startswith("_")}
-    catalogue = {
-        (p.get("radioId") or "").upper(): p
-        for p in json.loads(CATALOGUE.read_text())["products"]
-    }
-    notes = _load_notes()
-
-    # A note for a radioId that is not a supported light cannot be rendered --
-    # flag it rather than silently dropping the edit.
-    for rid in notes:
-        if rid not in caps:
-            print(f"  warning: note for {rid} is not a model in the table; ignored")
-
-    rows = []
-    for rid, entry in caps.items():
-        modes = _modeset(catalogue.get(rid, {}))
-        conf_key, conf_label = _confidence(rid, notes)
-        rows.append(
-            {
-                "rid": rid,
-                "name": entry.get("name") or catalogue.get(rid, {}).get("productName", rid),
-                "conf_key": conf_key,
-                "conf": conf_label,
-                "gets": ", ".join(_features(entry)),
-                "not": ", ".join(_not_supported(modes)) or "—",
-                "notes": (notes.get(rid, {}).get("notes") or "").strip() or "—",
-            }
-        )
-    rows.sort(key=lambda r: (r["conf_key"], r["name"].lower()))
-
-    n = len(rows)
-    verified = sum(1 for r in rows if r["conf"] == "Verified")
-    high = sum(1 for r in rows if r["conf"] == "High")
-
+def render_models(ir: dict) -> str:
+    models = ir["models"]
+    order = sorted(models, key=lambda r: (not models[r]["verified"], models[r]["name"].lower()))
+    n = len(models)
+    verified = sum(1 for m in models.values() if m["verified"])
+    high = n - verified
+    # The prose below restates these; a change there flags this template.
+    # derives-from: docs/consolidated/models/model-support.md#what-this-integration-cannot-reach @39fe331c0a
+    # derives-from: docs/consolidated/models/model-support.md#how-much-of-this-is-trustworthy-without-a-light @ac990f32b5
+    # derives-from: docs/consolidated/models/model-support.md#not-implemented-and-why @5fe2458938
+    # derives-from: custom_components/godox_mesh/light.py::GodoxLight._async_send_channels @991945da19
     lines = [
-        "<!-- Generated by scripts/generate_model_support.py -- do not hand-edit. -->",
+        "<!-- Generated by scripts/generate_model_support.py from ir/models.json -- do not hand-edit. -->",
         "# Supported models",
         "",
         f"**{n} Godox Bluetooth-mesh lights.** Find your model below to see what",
@@ -145,7 +102,7 @@ def main() -> int:
         "decide what controls to show -- so a model listed as supported gets the",
         "same commands the vendor app would send it.",
         "",
-        "Every model here is served one of Godox's three current mesh-firmware",
+        f"Every model here is served one of Godox's {ir['counts']['mesh_firmware_images']} current mesh-firmware",
         "images (confirmed by a per-radioId sweep of the firmware API), which is",
         "what makes it reachable over the mesh at all. Bluetooth Godox products",
         "that are *not* mesh are out of scope and are listed, with the evidence,",
@@ -155,9 +112,9 @@ def main() -> int:
         "works — or misbehaves — please post it on the [model support",
         "board](https://github.com/binary-person/ha-godox-mesh/issues/1); that is",
         "how the rest get verified. Confirmed models and their quirks are curated",
-        "into `docs/model_notes.json` and appear in the Notes column below.",
+        "into `docs/consolidated/models/model-notes.json` and appear in the Notes column below.",
         "",
-        "Regenerate this file with `uv run python scripts/generate_model_support.py`.",
+        "Regenerate this file with `uv run python scripts/build_ir.py` then `uv run python scripts/generate_model_support.py`.",
         "",
         "## How confident is the support?",
         "",
@@ -166,37 +123,93 @@ def main() -> int:
         "byte-for-byte in the tests. The tiers below are about *which lights that",
         "has been confirmed against*, not about whether the frames are right.",
         "",
-        f"- **Verified** ({verified} of {n}) -- driven end to end on real hardware.",
+        f"- **Verified** ({verified} of {n}) -- a live hardware record exists; its Live column says how",
+        "  many conclusions that record tested on it.",
         f"- **High** ({high}) -- catalogue-derived: the model is served a current",
         "  mesh firmware, and its controls come from Godox's own catalogue, but",
         "  its specific light has not been exercised here. This is most models,",
         "  and the frames are identical to what the vendor app sends.",
         "",
-        "Two data-derived choices carry their own small risk regardless of tier:",
-        "gel selection sends the catalogue's number for the gel (inferred, not",
-        "read back), and models that take 0-1000 per channel are rescaled from",
-        "Home Assistant's 0-255 linearly. See",
-        "[model-support.md](model-support.md) for the details.",
+        "Three data-derived choices carry their own small risk regardless of tier:",
+        "gel selection sends the catalogue's number for the gel (traced in one",
+        "firmware for one frame form, and not read back), models that take",
+        "0-1000 per channel are rescaled from",
+        "Home Assistant's 0-255 linearly, and which frame format a model gets comes",
+        "from catalogue fields. See",
+        "[model-support.md](model-support.md#how-much-of-this-is-trustworthy-without-a-light) for the details.",
         "",
         '"Not in HA" names anything the vendor app can do for that model which',
         "this integration does not: a **motorised accessory** (a powered stand or",
-        "electronic softbox -- a separate device, not a light control) or **pixel",
-        "animations** (the LT1's per-pixel upload, available in the library only).",
+        "electronic softbox -- a separate device, not a light control), **pixel",
+        "animations** (the LT1's per-pixel upload, available in the library only),",
+        "the **gel",
+        "base** (the app's 3200 K / 5600 K choice) and **gel offsets** (its hue and",
+        "saturation sliders), which are always sent as 0, and **colour-block",
+        "colours** (RGB Fade, Flow and Chase are offered, sent as the app sends",
+        "them before the user picks colours: no colour blocks). See",
+        "[model-support.md](model-support.md#not-implemented-and-why).",
+        "",
+        "## Reading the table",
+        "",
+        "Each command column is one command kind of the protocol and holds this model's",
+        "value for the selector that picks its variant -- read it against that kind in",
+        "[../commands.md](../commands.md). `effect` is `effect_version` (number of",
+        "effects), `gel` is `color_chip_version` (number of gels), `rgb` is `rgb_display`;",
+        "`cct` gives the range and the tint range when the tint byte is sent (`has_tint`).",
+        "A dash is a kind the model does not take. **Overrides** is what",
+        "`docs/consolidated/models/model-notes.json` sets beyond the catalogue; **Live** is how",
+        "many conclusions a live record has tested on this model",
+        "([../standing.md](../standing.md)).",
         "",
         "## Models",
-        "",
-        "| Model | Radio ID | Confidence | What you get | Not in HA | Notes |",
-        "|---|---|---|---|---|---|",
+        ""
     ]
-    for r in rows:
-        lines.append(
-            f"| {r['name']} | `{r['rid']}` | {r['conf']} | {r['gets']} "
-            f"| {r['not']} | {r['notes']} |"
-        )
-    lines.append("")
+    lines += [
+        "| Model | Radio ID | Confidence | Bluetooth | MCU | cct | hsi | effect | gel | rgb | xy | fan | Not in HA | Overrides | Live |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    lines += [_row(rid, models[rid]) for rid in order]
+    return "\n".join(lines) + "\n"
 
-    OUT.write_text("\n".join(lines))
-    print(f"wrote {OUT} with {n} models (verified {verified}, high {high})")
+
+def render_standing(ir: dict) -> str:
+    models, conclusions = ir["models"], ir["conclusions"]
+    lines = [
+        "<!-- Generated by scripts/generate_model_support.py from ir/models.json -- do not hand-edit. -->",
+        "# Where each conclusion stands",
+        "",
+        "Every conclusion in [protocol.md](protocol.md#behaviour), the models it applies to,",
+        "and how its standing on them is known: **live** (tested on the model), **sibling**",
+        "(tested on a model with the same MCU family), **static** (firmware or app evidence),",
+        "**assumed**. Change a conclusion or a live record, not this page.",
+        "",
+        "| Conclusion | Applies to | Models | Live | Sibling | Static | Assumed | Tested on |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for cid in sorted(conclusions):
+        c = conclusions[cid]
+        counts = {b: 0 for b in ("live", "sibling", "static", "assumed")}
+        for rid in c["models"]:
+            counts[models[rid]["conclusions"][cid]] += 1
+        tested = ", ".join(f"{models[r]['name']} ({v['result']})" for r, v in c["live"].items()) or "—"
+        scope = c["applies_to"].replace("|", "\\|")
+        lines.append(
+            f"| {cid} {c['title']} | `{scope}` | {len(c['models'])} | {counts['live']} | "
+            f"{counts['sibling']} | {counts['static']} | {counts['assumed']} | {tested} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ir = json.loads(IR.read_text())
+    OUT.write_text(render_models(ir))
+    STANDING.write_text(render_standing(ir))
+    for doc in FENCED:
+        text = doc.read_text()
+        if (new := rewrite_fences(text, ir["counts"])) != text:
+            doc.write_text(new)
+            print(f"refreshed the counts in {doc.relative_to(REPO)}")
+    print(f"wrote {OUT} and {STANDING}")
     return 0
 
 

@@ -104,8 +104,9 @@ async def main() -> int:
             chunk = got[0][1 : 1 + BYTES_PER_READ]
             data += chunk
             print(f"  {addr:#08x}  {chunk.hex(' ')}")
-            # acknowledge so the retransmit does not pollute the next read
-            await send(build_v2_command(0xE0, 0xFF, bytes([MARKER])), wait=0.4)
+            # No acknowledgement: the reply is sent once (TR-02), and E0 is a
+            # UART frame the phone never needs to send (TR-03). Sending one
+            # would only forward a stray frame to the MCU.
             offset += BYTES_PER_READ
     finally:
         with contextlib.suppress(Exception):

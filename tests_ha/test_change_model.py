@@ -132,7 +132,14 @@ async def test_use_xy_offered_only_for_xy_models(hass: HomeAssistant) -> None:
     from custom_components.godox_mesh.const import CONF_USE_XY
 
     def fields_for(schema):
-        return {getattr(k, "schema", k) for k in schema}
+        """Every field name, including those inside form sections."""
+        names = set()
+        for key, value in schema.items():
+            names.add(getattr(key, "schema", key))
+            inner = getattr(value, "schema", None)
+            if inner is not None and hasattr(inner, "schema"):
+                names |= fields_for(inner.schema)
+        return names
 
     async def settings_for(entry, radio_id: str):
         result = await hass.config_entries.options.async_init(entry.entry_id)

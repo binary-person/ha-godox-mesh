@@ -397,3 +397,113 @@ async def test_a_saved_speed_is_restored_without_crashing(hass: HomeAssistant) -
     state = hass.states.get(SPEED)
     assert state is not None  # the entity added; before the fix it raised on restore
     assert state.state == "1"
+
+
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
+@pytest.mark.usefixtures("fake_ble")
+@pytest.mark.parametrize(("effect", "speed_byte"), [("Candle", 50), ("Firework", 10)])
+async def test_an_unset_speed_goes_out_at_the_apps_own_default(
+    hass: HomeAssistant, effect: str, speed_byte: int
+) -> None:
+    """Newer frame: until the speed control is set, the app's initial speed is sent.
+
+    The app starts each effect at its model class's value -- 50 for most, 10
+    for Firework -- not at 0.
+    """
+    from custom_components.godox_mesh._lib.controller import GodoxController
+
+    await _setup(hass, NEW_GENERATION)
+    frames: list[bytes] = []
+
+    async def capture(_self, payload: bytes, *, dst: int | None = None) -> None:
+        frames.append(payload)
+
+    with patch.object(GodoxController, "send_payload", capture), \
+         patch.object(GodoxController, "power_on", AsyncMock()):
+        await hass.services.async_call(
+            "light", "turn_on",
+            {ATTR_ENTITY_ID: LIGHT, ATTR_EFFECT: effect, ATTR_BRIGHTNESS: 255},
+            blocking=True,
+        )
+
+    fx = [f for f in frames if f[0] == 0xF7]
+    assert fx, frames
+    # F7 len bb pt selector speed ...
+    assert fx[-1][5] == speed_byte
+
+
+@pytest.mark.usefixtures("fake_ble")
+async def test_a_colour_block_effect_takes_the_chosen_speed(hass: HomeAssistant) -> None:
+    """TP2R RGB Chase has a speed in its header, set like any other F7 effect's."""
+    from custom_components.godox_mesh._lib.controller import GodoxController
+
+    await _setup(hass, NEW_GENERATION)
+    await hass.services.async_call(
+        NUMBER_DOMAIN, SERVICE_SET_VALUE, {ATTR_ENTITY_ID: SPEED, ATTR_VALUE: 70},
+        blocking=True,
+    )
+    sent: list[bytes] = []
+
+    async def capture(_self, payload: bytes, *, dst: int | None = None) -> None:
+        sent.append(payload)
+
+    with patch.object(GodoxController, "send_payload", capture):
+        await hass.services.async_call(
+            "light", "turn_on",
+            {ATTR_ENTITY_ID: LIGHT, ATTR_EFFECT: "RGB Chase", ATTR_BRIGHTNESS: 255},
+            blocking=True,
+        )
+    # F7 len, brightness 100 %, tenths 0, sub-type 16, then the speed.
+    assert sent[-1][2:6] == bytes([100, 0, 0x10, 70])
+
+
+async def test_a_gear_read_back_from_the_light_is_shown(hass: HomeAssistant) -> None:
+    """A gear changed at the light, same effect, reaches the control (FX-05)."""
+    from custom_components.godox_mesh._lib.protocol import (
+        SUB_STATUS_EFFECT,
+        build_v2_command,
+        parse_status_response,
+    )
+    from custom_components.godox_mesh.const import CONF_READBACK
+
+    from tests_ha.conftest import ProbeAnswers
+
+    probes = ProbeAnswers(None)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Light",
+        unique_id=ADDRESS,
+        data={CONF_ADDRESS: ADDRESS, CONF_MESH: dict(MESH_STATE)},
+        options={
+            CONF_NODES: [
+                {CONF_NODE_ADDRESS: 2, CONF_NAME: "Light", CONF_RADIO_ID: WITH_SPEED,
+                 CONF_READBACK: True}
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    with patch(BLE_PATH, return_value=object()), probes.patch(), \
+         patch.object(GodoxMeshLink, "async_set_effect", new=AsyncMock()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        await hass.services.async_call(
+            "light", "turn_on",
+            {ATTR_ENTITY_ID: LIGHT, ATTR_EFFECT: "Lightning", ATTR_BRIGHTNESS: 255},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+        assert hass.states.get(SPEED).state == "0"
+
+        lightning = entry.runtime_data.nodes[0].capabilities.effect_by_name("Lightning")
+        probes.reply = parse_status_response(
+            build_v2_command(SUB_STATUS_EFFECT, 0x01, bytes([100, lightning.symbol, 1]))
+        )
+        entry.runtime_data.link._last_command.clear()
+        light = next(
+            e for e in hass.data["entity_components"]["light"].entities
+            if e.entity_id == LIGHT
+        )
+        await light.async_update()
+        await hass.async_block_till_done()
+
+    assert hass.states.get(SPEED).state == "1"

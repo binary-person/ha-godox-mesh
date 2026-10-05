@@ -1,14 +1,16 @@
 """Recognition of a motorised accessory bolted to a Godox light.
 
-Seven models in the mesh range carry ``attachmentSupport`` in Godox's
+A few models in the mesh range carry ``attachmentSupport`` in Godox's
 catalogue: they can have a motorised barndoor or Fresnel attached, and this
 toggle is whether the light responds to it. It is the one part of the vendor
 app's accessory surface that addresses the *light* rather than the accessory's
 own motors -- ``GodoxOrderType.Light`` register 7 -- which is why it belongs
 here and the rest does not.
 
-Like the fan and the gels, nothing reports it back, so this is an
-``assumed_state`` switch that restores its last value across restarts.
+The light holds it in a register the vendor app reads back when its
+More-settings screen opens; this integration does not read the register, so
+this is an ``assumed_state`` switch that restores its last value across
+restarts.
 """
 
 from __future__ import annotations
@@ -18,13 +20,10 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import CONF_ADDRESS, STATE_ON
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN
-from .models import GodoxConfigEntry, GodoxNode, GodoxRuntimeData
+from .models import GodoxConfigEntry, GodoxNode, GodoxRuntimeData, node_device_info
 
 PARALLEL_UPDATES = 1
 
@@ -38,9 +37,11 @@ async def async_setup_entry(
     data = entry.runtime_data
     entry_address = entry.unique_id or entry.data[CONF_ADDRESS]
     async_add_entities(
-        GodoxAttachmentSwitch(data, node, entry_address)
-        for node in data.nodes
-        if node.capabilities.attachment
+        data.provide(
+            GodoxAttachmentSwitch(data, node, entry_address)
+            for node in data.nodes
+            if node.capabilities.attachment
+        )
     )
 
 
@@ -59,18 +60,13 @@ class GodoxAttachmentSwitch(SwitchEntity, RestoreEntity):
         self._node = node
         self._attr_is_on = False
         node_id = f"{entry_address}_{node.address:04x}"
+        self._light_unique_id = node_id
         self._attr_unique_id = f"{node_id}_attachment"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, node_id)},
-            connections=(
-                {(dr.CONNECTION_BLUETOOTH, entry_address)}
-                if node.address == data.link.proxy_node_address
-                else set()
-            ),
-        )
+        self._attr_device_info = node_device_info(data.link, node, entry_address)
 
+    # derives-from: docs/apk/commands.md#what-opening-more-settings-sends @4344962ce3
     async def async_added_to_hass(self) -> None:
-        """Restore the last state, since the light cannot report it."""
+        """Restore the last state: this integration does not read the register back."""
         await super().async_added_to_hass()
         if (last_state := await self.async_get_last_state()) is not None:
             self._attr_is_on = last_state.state == STATE_ON
@@ -83,9 +79,17 @@ class GodoxAttachmentSwitch(SwitchEntity, RestoreEntity):
         """Stop the light responding to its accessory."""
         await self._async_set(False)
 
+    # derives-from: PW-05 @83da0ab41e
     async def _async_set(self, enabled: bool) -> None:
-        await self._data.link.async_set_motion_recognize(
-            self._node.address, enabled
+        """Write the register, following the light if it is shown off (PW-05)."""
+
+        async def send() -> None:
+            await self._data.link.async_set_motion_recognize(
+                self._node.address, enabled
+            )
+
+        await self._data.async_write_register(
+            self.hass, self._node, self._light_unique_id, send
         )
         self._attr_is_on = enabled
         self.async_write_ha_state()

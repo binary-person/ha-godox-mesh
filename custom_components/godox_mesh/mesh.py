@@ -26,8 +26,13 @@ from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from ._lib import GodoxController, MeshState, SequenceReserver
-from ._lib.protocol import StatusResponse
+from ._lib.protocol import (
+    RECORD_CURRENT,
+    McuVersion,
+    StatusResponse,
+)
 from ._lib.config_session import ConfigSession
+from ._lib.controller import BatteryTimeout, StatusTimeout, VersionTimeout
 from ._lib.provisioning import ProvisioningSession
 
 from homeassistant.core import HomeAssistant, callback
@@ -41,6 +46,8 @@ from .const import (
     IDLE_DISCONNECT_SECONDS,
     MAX_CONSECUTIVE_FAILURES,
     MESH_CONNECT_MAX_ATTEMPTS,
+    POLL_COMMAND_GUARD_SECONDS,
+    PROBE_ANSWER_WINDOW_SECONDS,
     PROXY_CONFIG_ACK_TIMEOUT,
     SEQUENCE_BLOCK_SIZE,
     SHORT_HOLD_SECONDS,
@@ -105,6 +112,15 @@ class GodoxMeshLink:
         # waiting on the lock can tell that the link is not idle after all.
         self._activity = 0
         self._shutdown = False
+        # When a command last went out to each node, as a monotonic timestamp.
+        # A poll reply that follows one too closely is still the previous state
+        # or the command's echo (RB-04), so it is discarded.
+        self._last_command: dict[int, float] = {}
+        # Polling is a lossy probe: a probe is only written, and every status
+        # reply arrives through one handler. These are what that handler needs.
+        self._probed: dict[int, float] = {}
+        self._heard: dict[int, float] = {}
+        self._status_handlers: dict[int, Callable[[StatusResponse], None]] = {}
 
         self._reserver = SequenceReserver(
             sequence_number,
@@ -119,6 +135,8 @@ class GodoxMeshLink:
             beacon_wait_timeout=BEACON_WAIT_TIMEOUT,
             proxy_config_ack_timeout=PROXY_CONFIG_ACK_TIMEOUT,
         )
+        self._controller.add_status_listener(self._on_status)
+        self._controller.add_heard_listener(self._on_heard)
 
     def _build_client(self, _target: str) -> HomeAssistantBleakClient:
         """Build a transport aimed at whichever node can currently be reached.
@@ -193,9 +211,10 @@ class GodoxMeshLink:
         max_kelvin: int | None = None,
         gm: int = 0,
         supports_gm: bool = False,
+        circle: int = 0,
     ) -> None:
-        """Turn a node on at a given brightness, colour temperature and tint."""
-        await self._async_run(
+        """Turn a node on at a given brightness, colour temperature, tint and curve."""
+        await self._async_command(node_address, 
             lambda: self._controller.set_params(
                 brightness=brightness_pct,
                 cct=kelvin,
@@ -204,6 +223,7 @@ class GodoxMeshLink:
                 max_kelvin=max_kelvin,
                 gm=gm,
                 supports_gm=supports_gm,
+                circle=circle,
             )
         )
 
@@ -216,7 +236,7 @@ class GodoxMeshLink:
         brightness_pct: float,
     ) -> None:
         """Set a node's hue, saturation and intensity."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_hsi(
                 hue=hue,
                 saturation=saturation,
@@ -244,7 +264,7 @@ class GodoxMeshLink:
         models take; the caller is responsible for having scaled the channel
         values to match.
         """
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_rgbw(
                 red=red,
                 green=green,
@@ -264,16 +284,19 @@ class GodoxMeshLink:
         *,
         effect: int,
         brightness_pct: float,
-        speed: int = 0,
+        speed: int | None = None,
         effect_version: int = 0,
     ) -> None:
         """Run a lighting effect on a node, at the given speed.
+
+        ``None`` leaves the speed to the library: 0 on the older frame, the
+        vendor app's own starting speed for the effect on the newer.
 
         ``effect_version`` selects the frame: the two generations use different
         sub-commands and different effect selectors, so a model must be sent
         the one its own catalogue entry names.
         """
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_effect(
                 effect,
                 brightness=brightness_pct,
@@ -292,7 +315,7 @@ class GodoxMeshLink:
         brightness_pct: float,
     ) -> None:
         """Set a node's colour by CIE 1931 xy chromaticity."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_xy(
                 x=x, y=y, brightness=brightness_pct, dst=node_address
             )
@@ -309,7 +332,7 @@ class GodoxMeshLink:
         brightness_pct: float = 100.0,
     ) -> None:
         """Make a node emulate a lighting gel."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_color_chip(
                 brand=brand,
                 number=number,
@@ -324,7 +347,7 @@ class GodoxMeshLink:
         self, node_address: int, *, mode: int, frequency: int = 0
     ) -> None:
         """Set a node's output profile and mains frequency, which share a frame."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_control_mode(
                 mode, frequency, dst=node_address
             )
@@ -332,7 +355,7 @@ class GodoxMeshLink:
 
     async def async_set_smoothness(self, node_address: int, mode: int) -> None:
         """Set how a node ramps between levels."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_smoothness(mode, dst=node_address)
         )
 
@@ -340,7 +363,7 @@ class GodoxMeshLink:
         self, node_address: int, enabled: bool
     ) -> None:
         """Enable or disable a node's recognition of an attached accessory."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_motion_recognize(
                 enabled, dst=node_address
             )
@@ -350,7 +373,7 @@ class GodoxMeshLink:
         self, node_address: int, *, brightness_pct: float, kelvin: int
     ) -> None:
         """Set a node's selfie colour-temperature mode."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_selfie_cct(
                 brightness=brightness_pct, kelvin=kelvin, dst=node_address
             )
@@ -358,52 +381,148 @@ class GodoxMeshLink:
 
     async def async_set_fan_mode(self, node_address: int, mode: int) -> None:
         """Set a node's fan or cooling mode."""
-        await self._async_run(
+        await self._async_command(node_address, 
             lambda: self._controller.set_fan_mode(mode, dst=node_address)
         )
 
     async def async_turn_on(self, node_address: int) -> None:
         """Send the power-on command to a node."""
-        await self._async_run(lambda: self._controller.power_on(dst=node_address))
+        await self._async_command(node_address, lambda: self._controller.power_on(dst=node_address))
 
     async def async_turn_off(self, node_address: int) -> None:
         """Send the power-off command to a node."""
-        await self._async_run(lambda: self._controller.power_off(dst=node_address))
+        await self._async_command(node_address, lambda: self._controller.power_off(dst=node_address))
 
-    async def async_request_status(self, node_address: int) -> StatusResponse:
-        """Query a node's live state.
+    def last_command_at(self, node_address: int) -> float | None:
+        """Monotonic time the last command went to a node, or None."""
+        return self._last_command.get(node_address)
 
-        Brightness is live on stock firmware. Colour temperature is live on
-        most lights, but a few report a placeholder after a change made on the
-        light's own controls; the entry's colour-temperature polling option
-        exists to switch it off in that case.
+    # derives-from: RB-04 @bc82b7060c
+    def note_command(self, node_address: int) -> None:
+        """Record that a command to a node is about to be issued.
+
+        Called when the user acts, before the command waits for the link, so a
+        probe reply that lands in between -- the light as it was -- is dropped
+        rather than written over what the user just asked for.
         """
-        return await self._async_run(
-            lambda: self._controller.request_status(dst=node_address)
-        )
+        self._last_command[node_address] = time.monotonic()
 
+    async def _async_command(
+        self, node_address: int, operation: Callable[[], Awaitable[_T]]
+    ) -> _T:
+        """Run a command, recording when it went out to its node."""
+
+        async def stamped() -> _T:
+            self._last_command[node_address] = time.monotonic()
+            return await operation()
+
+        return await self._async_run(stamped)
+
+    # -- polling as a lossy probe ------------------------------------------
+
+    def register_status_handler(
+        self, node_address: int, handler: Callable[[StatusResponse], None]
+    ) -> Callable[[], None]:
+        """Receive the trusted status replies from one node; returns a remover."""
+        self._status_handlers[node_address] = handler
+        return lambda: self._status_handlers.pop(node_address, None)
+
+    def probed_at(self, node_address: int) -> float | None:
+        """Monotonic time a probe was last written to a node, or None."""
+        return self._probed.get(node_address)
+
+    def last_heard_at(self, node_address: int) -> float | None:
+        """Monotonic time anything was last heard from a node (any PDU, segments included), or None."""
+        return self._heard.get(node_address)
+
+    # derives-from: RB-04 @bc82b7060c
+    # derives-from: RB-06 @36eb9aecaa
+    async def async_probe_status(
+        self, node_address: int, record: int = RECORD_CURRENT
+    ) -> None:
+        """Ask a node for a status record, and return without waiting.
+
+        The reply, if any, reaches :meth:`_on_status`. The link is held only for
+        the write, never while a reply is awaited. Record ``03`` is the default:
+        the MCU's most recent frame, which carries the current mode (RB-06).
+        The probe's time is kept so :meth:`_on_status` can drop a reply to a
+        probe that raced a command (RB-04).
+        """
+
+        async def probe() -> None:
+            self._probed[node_address] = time.monotonic()
+            await self._controller.send_status_probe(dst=node_address, record=record)
+
+        await self._async_run(probe)
+
+    # derives-from: RB-08 @7594f0b884
+    @callback
+    def _on_heard(self, src: int) -> None:
+        """A node sent something on this network: it is reachable.
+
+        Counts segments of a long reply too, which never reach
+        :meth:`_on_status` because they are not reassembled (RB-08) -- a light
+        whose current record is 9-13 bytes would otherwise look silent.
+        """
+        self._heard[src] = time.monotonic()
+
+    # derives-from: RB-03 @2dfd4353aa
+    # derives-from: RB-04 @bc82b7060c
+    @callback
+    def _on_status(self, src: int, status: StatusResponse) -> None:
+        """Every status reply from every node arrives here.
+
+        A reply is passed to the node's handler only if a probe went to that
+        node within :data:`PROBE_ANSWER_WINDOW_SECONDS`, and no command to it
+        was issued after :data:`POLL_COMMAND_GUARD_SECONDS` before that probe --
+        until the MCU's report lands, the record holds the previous state or
+        the command's echo (RB-04). Anything else is ignored; either way the
+        node was heard from.
+        """
+        now = time.monotonic()
+        self._heard[src] = now
+        probed = self._probed.get(src)
+        if probed is None or now - probed > PROBE_ANSWER_WINDOW_SECONDS:
+            _LOGGER.debug("status 0x%02x from 0x%04x answers no recent probe", status.sub_command, src)
+            return
+        commanded = self._last_command.get(src)
+        if commanded is not None and commanded >= probed - POLL_COMMAND_GUARD_SECONDS:
+            _LOGGER.debug("status from 0x%04x ignored: a command overlaps its probe", src)
+            return
+        if (handler := self._status_handlers.get(src)) is not None:
+            handler(status)
+
+    # derives-from: docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe @fa041b3fb6
+    # derives-from: docs/live/sl60iibi.md#the-records @eb24704de8
     async def async_request_battery(self, node_address: int) -> int:
         """Query a node's battery charge percentage.
 
-        Works on stock firmware. Only meaningful on a battery-powered model;
-        a mains light answers a constant 100 %. Raises if the light does not
-        answer at all.
+        Works on stock firmware. Only meaningful on a battery-powered model; a
+        light without a battery answers the Bluetooth chip's boot record, a
+        constant 100 %. Raises if the light does not answer at all.
         """
         battery = await self._async_run(
             lambda: self._controller.request_battery(dst=node_address)
         )
         return battery.power_percent
 
+    # derives-from: VR-01 @9eb521c451
     async def async_request_version(self, node_address: int) -> int:
-        """Return a node's reported BLE firmware version.
+        """Return a node's Bluetooth firmware version (``FD 02``).
 
-        Answered from an immediate by the BLE chip, so it is reliable on stock
-        firmware too. The readback patch makes a light report version 1.
+        An immediate compiled into the Bluetooth image: ``0x66`` for LK8620 and
+        LK8720 v66, ``0x67`` for LK8728B v67 (VR-01).
         """
         return await self._async_run(
             lambda: self._controller.request_version(dst=node_address)
         )
 
+    # derives-from: docs/apk/commands.md#af-30-product-and-mcu-version @fa0aacba45
+    async def async_request_mcu_version(self, node_address: int) -> McuVersion:
+        """Return a node's MCU version block (``FD 03``), read as the app does (the app's `AF 30` parse)."""
+        return await self._async_run(
+            lambda: self._controller.request_mcu_version(dst=node_address)
+        )
 
     async def async_provision_node(
         self, target_address: str, node_address: int, name: str
@@ -502,13 +621,20 @@ class GodoxMeshLink:
                 await self._async_close()
                 self._consecutive_failures = 0
                 raise HomeAssistantError(str(err)) from err
+            except (BatteryTimeout, StatusTimeout, VersionTimeout) as err:
+                # The request was written and no reply came: the node is out
+                # of reach, which says nothing about the connection, so it does
+                # not count towards forcing a reconnect.
+                raise HomeAssistantError(
+                    f"No reply through {self._name}: {err}"
+                ) from err
             except Exception as err:
                 self._consecutive_failures += 1
                 # Drop the connection if it actually broke, or if a run of
                 # failures with nothing succeeding in between suggests it has
                 # wedged silently while still claiming to be connected. A single
                 # command failing while the connection is fine -- a node that did
-                # not answer a status poll, most often an off light -- must not
+                # not answer a status poll because it could not be reached -- must not
                 # tear down the shared connection, or every poll would re-open
                 # it; but a run of them must still force a clean reconnect.
                 if (

@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 # same way Home Assistant loads it from a config directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from custom_components.godox_mesh._lib import MeshState  # noqa: E402
 from custom_components.godox_mesh.const import (  # noqa: E402
     CONF_MESH,
     CONF_MODEL,
@@ -170,3 +171,104 @@ async def setup_entry(
         assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
         await hass.async_block_till_done()
     return mock_config_entry
+
+
+@pytest.fixture(autouse=True)
+def unanswered_version_reads(monkeypatch):
+    """Every light reads its versions at setup, in the background.
+
+    Against the fake transport nothing answers, so each read would wait out the
+    full status timeout. Fail them at once instead; tests of the version display
+    patch these methods themselves.
+    """
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.godox_mesh.mesh import GodoxMeshLink
+
+    async def unanswered(*_args, **_kwargs):
+        raise HomeAssistantError("no version reply in tests")
+
+    monkeypatch.setattr(GodoxMeshLink, "async_request_version", unanswered)
+    monkeypatch.setattr(GodoxMeshLink, "async_request_mcu_version", unanswered)
+
+
+class ProbeAnswers:
+    """Stand-in for the light end of a status probe.
+
+    ``reply`` is what the light sends back to each probe: a status record, a
+    callable of the record asked for, or ``None`` for silence. The reply goes
+    through the link's real handler, so its drop rules are exercised too.
+    """
+
+    def __init__(self, reply=None) -> None:
+        self.reply = reply
+        self.records: list[int] = []
+
+    def patch(self):
+        import time
+
+        from custom_components.godox_mesh.mesh import GodoxMeshLink
+
+        answers = self
+
+        async def probe(link, node_address, record=0x03):
+            link._probed[node_address] = time.monotonic()
+            answers.records.append(record)
+            reply = answers.reply(record) if callable(answers.reply) else answers.reply
+            if reply is not None:
+                link._on_status(node_address, reply)
+
+        return patch.object(GodoxMeshLink, "async_probe_status", probe)
+
+
+def answer_probes(reply=None):
+    """Patch the link's probe to answer with ``reply``; returns the context manager."""
+    return ProbeAnswers(reply).patch()
+
+
+NEW_DEVICE_KEY = "bb" * 16
+
+
+@pytest.fixture
+def capture_sessions():
+    """Record what the provisioning and binding sessions were given."""
+    seen: dict = {"provision": None, "bind": None, "order": []}
+
+    async def fake_provision(self):
+        seen["provision"] = {
+            "address": self.address,
+            "net_key": self.net_key.hex(),
+            "unicast_address": self.unicast_address,
+            "iv_index": self.iv_index,
+            "provisioner_address": self.provisioner_address,
+        }
+        seen["order"].append("provision")
+        return MeshState(
+            network_key=self.net_key.hex(),
+            app_key="00" * 16,
+            device_key=NEW_DEVICE_KEY,
+            provisioner_address=self.provisioner_address,
+            node_address=self.unicast_address,
+            sequence_number=1,
+            iv_index=self.iv_index,
+        )
+
+    async def fake_bind(self):
+        seen["bind"] = {
+            "address": self.address,
+            "app_key": self._state.app_key,
+            "device_key": self._state.device_key,
+            "node_address": self._state.node_address,
+            "sequence_number": self._state.sequence_number,
+        }
+        seen["order"].append("bind")
+        return self._state.next_sequence(2)
+
+    with (
+        patch(
+            "custom_components.godox_mesh.mesh.ProvisioningSession.run",
+            fake_provision,
+        ),
+        patch("custom_components.godox_mesh.mesh.ConfigSession.run", fake_bind),
+    ):
+        yield seen

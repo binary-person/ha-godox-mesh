@@ -18,12 +18,13 @@ context/
 captures/
 
 # Vendor firmware images are Godox's to distribute, not ours. Analysis
-# findings belong in docs/protocol.md; the binaries stay local.
+# findings belong in docs/firmware/ and docs/consolidated/protocol.md; the
+# binaries stay local (nocommit/firmware/).
 *.bin
 *.zip
+# A local file of this name (its origin is not recorded here); kept out.
 1729857629339846*
 reverse
-reverse-artifacts/nocommit/
 
 # Build artifacts
 
@@ -38,3 +39,6 @@ htmlcov/
 
 # macOS
 .DS_Store
+
+# Artifacts produced by tools that cannot be committed (vendor material, raw API responses)
+nocommit/

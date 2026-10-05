@@ -100,13 +100,19 @@ async def test_setting_colour_temperature_clears_the_effect(
 
 
 async def test_an_unknown_effect_name_is_rejected(hass: HomeAssistant, entry) -> None:
-    from homeassistant.exceptions import HomeAssistantError
+    """Rejected before anything changes: the light does not take on the bad name."""
+    from homeassistant.exceptions import ServiceValidationError
 
-    with pytest.raises((HomeAssistantError, ValueError)):
+    before = hass.states.get(ENTITY)
+    with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
             "light", "turn_on", {ATTR_ENTITY_ID: ENTITY, ATTR_EFFECT: "Nonsense"},
             blocking=True,
         )
+    after = hass.states.get(ENTITY)
+    assert (after.state, after.attributes.get(ATTR_EFFECT)) == (
+        before.state, before.attributes.get(ATTR_EFFECT)
+    )
 
 
 @pytest.fixture
@@ -155,3 +161,62 @@ async def test_a_named_effect_sends_the_models_wire_symbol(
         )
 
     assert set_effect.await_args.kwargs["effect"] == 3
+
+
+# -- colour-block effects: what Home Assistant sends is the app's default frame --------
+
+
+# derives-from: docs/apk/commands.md#f7-parameters-per-sub-type @37a0598748
+# derives-from: docs/apk/commands.md#v3-frames-variable-length @13871f656d
+@pytest.mark.usefixtures("fake_ble")
+@pytest.mark.parametrize(
+    ("effect", "data"),
+    [
+        # The app's data bytes for an unadjusted effect at 80 %, after ``F7 len``
+        # and before the checksum (docs/apk/commands.md, "F7 parameters per
+        # sub-type"): speed 50, direction 0, colorLength 3 sent as 4, no blocks
+        # so the header alone, block count 0.
+        ("RGB Chase", "5000 10 32 00 04 00 ffffffffff 00"),
+        ("RGB Flow", "5000 0f 32 00 04 ffffffffffff 00"),
+        # Fade In also carries its background block: option 1, hue 0, sat 100.
+        ("RGB Fade", "5000 0e 32 00 04 ffffffffffff 00 01000064"),
+    ],
+)
+async def test_a_colour_block_effect_is_sent_as_the_app_sends_it(
+    hass: HomeAssistant, effect: str, data: str
+) -> None:
+    """TP2R: picking RGB Fade, Flow or Chase sends the vendor app's own frame."""
+    from custom_components.godox_mesh._lib.controller import GodoxController
+    from custom_components.godox_mesh.const import CONF_RADIO_ID
+
+    e = MockConfigEntry(
+        domain=DOMAIN, title="Key Light", unique_id=ADDRESS,
+        data={CONF_ADDRESS: ADDRESS, CONF_MESH: dict(MESH_STATE)},
+        options={CONF_NODES: [
+            {CONF_NODE_ADDRESS: 2, CONF_NAME: "Key Light", CONF_RADIO_ID: "002A"}]},
+    )
+    e.add_to_hass(hass)
+    with patch(BLE_PATH, return_value=object()):
+        assert await hass.config_entries.async_setup(e.entry_id)
+        await hass.async_block_till_done()
+    assert effect in hass.states.get(ENTITY).attributes[ATTR_EFFECT_LIST]
+
+    sent: list[bytes] = []
+
+    async def capture(_self, payload: bytes, *, dst: int | None = None) -> None:
+        sent.append(payload)
+
+    with patch.object(GodoxController, "send_payload", capture):
+        await hass.services.async_call(
+            "light",
+            "turn_on",
+            # 204 of 255 is 80 %.
+            {ATTR_ENTITY_ID: ENTITY, ATTR_EFFECT: effect, ATTR_BRIGHTNESS: 204},
+            blocking=True,
+        )
+
+    assert len(sent) == 1
+    frame = sent[0]
+    assert frame[0] == 0xF7 and frame[1] == len(frame)
+    assert frame[2:-1] == bytes.fromhex(data), effect
+    assert hass.states.get(ENTITY).attributes[ATTR_EFFECT] == effect

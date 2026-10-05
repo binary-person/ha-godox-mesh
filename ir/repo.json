@@ -1,0 +1,4033 @@
+{
+ "_generated_by": "scripts/markers.py graph -- do not hand-edit",
+ "_note": "Every derivation edge in the repository, from the derives-from markers, and every tool with the files it produces. Facts about the repository that belong to no one file are in docs/README.md.",
+ "tools": [
+  {
+   "tool": "scripts/analyse_firmware.py",
+   "produces": [
+    "ir/firmware-measurements.json"
+   ],
+   "inputs": [
+    "ir/product-catalogue.json",
+    "ir/firmware-coverage.json"
+   ],
+   "local_inputs": [
+    "nocommit/firmware"
+   ]
+  },
+  {
+   "tool": "scripts/build_ir.py",
+   "produces": [
+    "ir/models.json"
+   ],
+   "inputs": [
+    "custom_components/godox_mesh/ir/capabilities.json",
+    "custom_components/godox_mesh/ir/color_chips.json",
+    "ir/firmware-coverage.json",
+    "docs/firmware/mcu-families.json",
+    "docs/consolidated/models/model-notes.json",
+    "ir/product-catalogue.json",
+    "docs/consolidated/protocol.md",
+    "docs/live",
+    "src/godox_mesh_bt/protocol.py"
+   ]
+  },
+  {
+   "tool": "scripts/build_trace.py",
+   "produces": [
+    "ir/trace.json"
+   ],
+   "inputs": [
+    "src/godox_mesh_bt/protocol_spec.json",
+    "src/godox_mesh_bt",
+    "custom_components/godox_mesh",
+    "scripts/generate_capabilities.py",
+    "docs/consolidated/protocol.md",
+    "docs/consolidated/commands.md",
+    "ir/models.json",
+    "tests",
+    "tests_ha",
+    "scripts/markers.py"
+   ]
+  },
+  {
+   "tool": "scripts/generate_capabilities.py",
+   "produces": [
+    "custom_components/godox_mesh/ir/capabilities.json",
+    "custom_components/godox_mesh/ir/color_chips.json"
+   ],
+   "inputs": [
+    "ir/product-catalogue.json",
+    "ir/firmware-coverage.json",
+    "ir/color-chips.json",
+    "docs/consolidated/models/model-notes.json",
+    "docs/firmware/mcu-families.json"
+   ]
+  },
+  {
+   "tool": "scripts/generate_model_support.py",
+   "produces": [
+    "docs/consolidated/models/models.md",
+    "docs/consolidated/standing.md"
+   ],
+   "inputs": [
+    "ir/models.json"
+   ]
+  },
+  {
+   "tool": "scripts/generate_protocol_tables.py",
+   "produces": [
+    "docs/consolidated/commands.md"
+   ],
+   "inputs": [
+    "src/godox_mesh_bt/protocol_spec.json",
+    "src/godox_mesh_bt/controller.py",
+    "src/godox_mesh_bt/protocol.py"
+   ]
+  },
+  {
+   "tool": "scripts/generate_traceability.py",
+   "produces": [
+    "docs/traceability/README.md",
+    "docs/traceability/protocol.md",
+    "docs/traceability/conclusions.md",
+    "docs/traceability/capabilities.md",
+    "docs/traceability/settings.md",
+    "docs/traceability/gaps.md"
+   ],
+   "inputs": [
+    "ir/trace.json"
+   ]
+  },
+  {
+   "tool": "scripts/markers.py",
+   "produces": [
+    "ir/repo.json"
+   ],
+   "inputs": []
+  },
+  {
+   "tool": "scripts/refresh_catalogues.py",
+   "produces": [
+    "ir/product-catalogue.json",
+    "ir/firmware-coverage.json",
+    "ir/color-chips.json"
+   ],
+   "inputs": [],
+   "local_inputs": [
+    "nocommit/api"
+   ]
+  },
+  {
+   "tool": "scripts/vendor_lib.py",
+   "produces": [
+    "custom_components/godox_mesh/_lib"
+   ],
+   "inputs": [
+    "src/godox_mesh_bt"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "README.md",
+   "to": "custom_components/godox_mesh/capabilities.py::GodoxEffect.speed_max",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "custom_components/godox_mesh/config_flow.py::GodoxOptionsFlow.async_step_reprovision_node",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_read_versions",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "custom_components/godox_mesh/sensor.py::GodoxBatterySensor",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/polling.md#switching-off-and-on",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/polling.md#what-a-poll-can-see-by-family",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#fx-04-effect-speed-is-not-bounded-per-effect-a-speed-past-an-effects-gears-selects-another-effect",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#dimming-curve",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#keeping-state",
+   "hashed": true
+  },
+  {
+   "from": "README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#keeping-state",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/apk/state.md#per-model",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/consolidated/protocol.md#fx-03-an-unknown-symbol-sent-from-colour-temperature-mode-starts-the-stored-effect",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/consolidated/protocol.md#fx-04-effect-speed-is-not-bounded-per-effect-a-speed-past-an-effects-gears-selects-another-effect",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3_COLOR_BLOCK",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3_COLOR_BLOCK",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/capabilities.py::DEFAULT_CAPABILITIES",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/capabilities.py::GodoxCapabilities.color_modes_for",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/gateway.py::async_select_gateway",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/gateway.py::async_select_gateway",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._availability_changed",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "custom_components/godox_mesh/models.py::GodoxRuntimeData.note_poll",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#rb-12-some-mcus-never-write-their-state-into-a-record",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/config_flow.py",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/models/model-notes.json",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/const.py",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#fx-04-effect-speed-is-not-bounded-per-effect-a-speed-past-an-effects-gears-selects-another-effect",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-07-a-light-boots-into-its-saved-mode-and-parameters",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/light.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/mesh.py",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/models.py",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/number.py",
+   "to": "docs/consolidated/protocol.md#fx-04-effect-speed-is-not-bounded-per-effect-a-speed-past-an-effects-gears-selects-another-effect",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/number.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/number.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/number.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/apk/commands.md#what-opening-more-settings-sends",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/apk/commands.md#what-opening-more-settings-sends",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/select.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/sensor.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/sensor.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/switch.py",
+   "to": "docs/apk/commands.md#what-opening-more-settings-sends",
+   "hashed": true
+  },
+  {
+   "from": "custom_components/godox_mesh/switch.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/polling.md#controls-used-while-the-light-is-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/polling.md#switching-off-and-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#gl-01-an-sl60ii-bi-ignores-f8-gel-frames-entirely",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-06-state-is-saved-a-short-while-after-the-last-change-never-on-power-loss",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-07-a-light-boots-into-its-saved-mode-and-parameters",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#dimming-curve",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#keeping-state",
+   "hashed": true
+  },
+  {
+   "from": "docs/README.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController._handle_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003A",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003A",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003A",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003F",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003F",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-notes.json#/003F",
+   "to": "docs/live/sl200iiibi.md#re-reading",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/apk/state.md#what-updates-the-stored-state-from-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#rb-12-some-mcus-never-write-their-state-into-a-record",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#tr-01-the-bluetooth-chip-forwards-every-vendor-frame-except-fd-to-the-mcu-unchanged-without-checking-its-crc",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/protocol.md#tr-05-register-frames-fc-are-answered-with-ac-routed-back-to-the-requester-only",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#dimming-curve",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#keeping-state",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "docs/traceability/gaps.md#builders-and-parsers-no-controller-method-calls-3",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/models/model-support.md",
+   "to": "ir/product-catalogue.json",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/const.py::FAILED_POLLS_BEFORE_UNAVAILABLE",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/const.py::POLL_COMMAND_GUARD_SECONDS",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/const.py::POWER_ON_SETTLE_SECONDS",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/const.py::PROBE_ANSWER_WINDOW_SECONDS",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._apply_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_gel_changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_interval_poll",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_interval_poll",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_read_versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._availability_changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._leave_gel",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._lit_by_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._mode_record",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._on_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight.async_turn_off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight.async_turn_on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink._async_run",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink._on_heard",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink._on_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink.async_probe_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink.note_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/models.py::GodoxRuntimeData.async_write_register",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/models.py::GodoxRuntimeData.note_poll",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/models.py::while_off_action",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/select.py::GodoxColorChipSelect.async_select_option",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/select.py::GodoxColorChipSelect.async_select_option",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/select.py::GodoxFanModeSelect.async_select_option",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "custom_components/godox_mesh/sensor.py::GodoxBatterySensor.async_update",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-12-some-mcus-never-write-their-state-into-a-record",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#rb-16-panel-colour-temperature-changes-reach-the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-06-state-is-saved-a-short-while-after-the-last-change-never-on-power-loss",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-07-a-light-boots-into-its-saved-mode-and-parameters",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/polling.md",
+   "to": "docs/firmware/mcu-families.json",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/README.md#transport-summary",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/README.md#transport-summary",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#0xdf-reports",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#a6-battery",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#frame-builders",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#what-opening-more-settings-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/mesh.md#advertisements-the-app-reads",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/state.md#the-apps-model-of-a-lights-state",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/state.md#the-apps-model-of-a-lights-state",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/state.md#the-apps-model-of-a-lights-state",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#pw-02-the-standard-generic-onoff-model-is-not-connected-to-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-02-only-the-mcu-writes-a-status-record-the-bluetooth-chip-never-copies-a-phone-command-into-one",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#tr-01-the-bluetooth-chip-forwards-every-vendor-frame-except-fd-to-the-mcu-unchanged-without-checking-its-crc",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#tr-02-each-reply-is-sent-once-and-an-8-byte-reply-never-repeats",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#tr-02-each-reply-is-sent-once-and-an-8-byte-reply-never-repeats",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#tr-03-b0-and-e0-belong-to-the-uart-the-phone-never-sees-b0-and-never-needs-to-send-e0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/consolidated/vendor-app-vs-integration.md#proxy-filter-and-what-reaches-the-phone",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#12-open-questions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#2-mesh-models",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#3-vendor-receive-path-0x2ea0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#3-vendor-receive-path-0x2ea0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#3-vendor-receive-path-0x2ea0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#42-fd-02-ble-version-0x3016",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#43-fd-03-mcu-version-0x2f44-and-the-block-at-0x84b15c",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#5-what-writes-the-status-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#6-the-uart-link",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#6-the-uart-link",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#8-advertising-0x2d94",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#anchors",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#fc-0x2f92",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#fd-04-on-lk8720-only",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#forwarding-and-the-one-retry-to-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#record-03-in-all-three-images",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#record-03-in-all-three-images",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/bt-chip.md#the-variant-byte",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#battery-record-a6",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#brightness-0-in-each-mode",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#dimming-curve-f0-byte-4",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/README.md#which-mcu-is-in-which-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#brightness-0-and-the-selfie-register",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#brightness-0-and-the-selfie-register",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#how-far-each-c1-result-reaches",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#ml100r-the-f7-selectors-it-takes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c1.md#ml100r-the-f7-selectors-it-takes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c2.md#brightness-0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c2.md#lp400bi-variables",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#brightness-0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#persistence-and-boot",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#state-model",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#state-model",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c4.md#brightness-0",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c4.md#reports",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c4.md#reports",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c4.md#variables",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c5.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c5.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c6.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c6.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c7.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c7.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c7.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c7.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/firmware/mcu/c8.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#re-reading",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#re-reading",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#standard-sig-models",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#unsolicited-traffic",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl200iiibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#brightness-0-as-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#open",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#panel-changes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-under-load",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#polling-under-load",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#power",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#power",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#power",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#rapid-effect-changes-stall-effect-readback",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#register-reads",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#who-writes-the-cache",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#who-writes-the-cache",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/live/sl60iibi.md#who-writes-the-cache",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/public-api/firmware-api.md#per-model-fields-of-the-product-api",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/public-api/firmware-api.md#the-colour-chip-catalogue",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "docs/public-api/firmware-api.md#trap-supportradioids-is-filtered-to-your-request",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController._handle_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController.request_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController.send_status_probe",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/protocol.md",
+   "to": "src/godox_mesh_bt/protocol.py::StatusResponse.is_report",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/capabilities.py::GodoxEffect.speed_max",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/capabilities.py::_has_v3_frame",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/const.py::DEFAULT_BATTERY_INTERVAL",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_gel_changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_read_versions",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._availability_changed",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._dimming_curve",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight.async_turn_off",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight.async_turn_on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight.async_turn_on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink._on_heard",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink._on_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/mesh.py::GodoxMeshLink.async_probe_status",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/models.py::GodoxRuntimeData.async_write_register",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/models.py::while_off_action",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/select.py::GodoxColorChipSelect.async_select_option",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/select.py::GodoxDimmingCurveSelect",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "custom_components/godox_mesh/sensor.py::GodoxBatterySensor",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/README.md#transport-summary",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#a6-battery",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#every-reply-the-app-parses",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#single-slot-callbacks",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/mesh.md#proxy-filter-beacons-and-replay",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/state.md#power",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/apk/state.md#what-the-app-stores",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-10-the-vendor-app-never-reads-a-lights-mode-or-levels-it-keeps-its-own-copy-and-replays-it",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/firmware/bt-chip.md#6-the-uart-link",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "docs/traceability/gaps.md#builders-and-parsers-no-controller-method-calls-3",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController._handle_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController._handle_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController._handle_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/controller.py::GodoxController.connect",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3_DEFAULTS",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3_EFFECT_DEFAULTS",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::McuVersion.is_unset",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::build_cct_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::build_color_chip_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::build_effect_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::build_fan_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::build_fx_color_block_command",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::parse_mcu_version_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::parse_v2_payload",
+   "hashed": true
+  },
+  {
+   "from": "docs/consolidated/vendor-app-vs-integration.md",
+   "to": "src/godox_mesh_bt/protocol.py::parse_version_response",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/bt-chip.md",
+   "to": "tools/tc32/tc32dis.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/flash_ota.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/memread.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/ota_packets.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/patch_memread.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/patch_status_readback.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/probe_readback.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/tc32asm.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/flashing/README.md",
+   "to": "tools/lk8620/verify_patch.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/firmware/mcu/README.md#state-model",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/firmware/mcu/README.md#which-mcu-is-in-which-light",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/firmware/mcu/c3.md#state-model",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/",
+   "to": "docs/public-api/firmware-api.md#the-definitive-sweep",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#how-far-each-c1-result-reaches",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#the-eleven-other-flash-and-eeprom-images",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#tp2r-persistence-and-boot",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#tp2r-power",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C1",
+   "to": "docs/firmware/mcu/c1.md#tp2r-reports-and-panel",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C2",
+   "to": "docs/firmware/mcu/c2.md#how-far-the-c2-results-reach",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C2",
+   "to": "docs/firmware/mcu/c2.md#lp400bi-panel-reports-timers",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C2",
+   "to": "docs/firmware/mcu/c2.md#lp400bi-persistence-and-boot",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C2",
+   "to": "docs/firmware/mcu/c2.md#lp400bi-power",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C3",
+   "to": "docs/firmware/mcu/c3.md#state-model",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C3",
+   "to": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C4",
+   "to": "docs/firmware/mcu/c4.md#per-command",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C4",
+   "to": "docs/firmware/mcu/c4.md#persistence-and-boot",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C4",
+   "to": "docs/firmware/mcu/c4.md#power",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C4",
+   "to": "docs/firmware/mcu/c4.md#reports",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C5",
+   "to": "docs/firmware/mcu/c5.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C6",
+   "to": "docs/firmware/mcu/c6.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C7",
+   "to": "docs/firmware/mcu/c7.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/C8",
+   "to": "docs/firmware/mcu/c8.md",
+   "hashed": true
+  },
+  {
+   "from": "docs/firmware/mcu-families.json#/families/SH79F6442P",
+   "to": "docs/live/sl60iibi.md#who-writes-the-cache",
+   "hashed": true
+  },
+  {
+   "from": "docs/live/README.md",
+   "to": "src/godox_mesh_bt/research/live_probe.py",
+   "hashed": true
+  },
+  {
+   "from": "docs/public-api/firmware-api.md",
+   "to": "ir/color-chips.json",
+   "hashed": true
+  },
+  {
+   "from": "docs/public-api/firmware-api.md",
+   "to": "ir/firmware-coverage.json",
+   "hashed": true
+  },
+  {
+   "from": "docs/public-api/firmware-api.md",
+   "to": "ir/product-catalogue.json",
+   "hashed": true
+  },
+  {
+   "from": "docs/public-api/firmware-api.md",
+   "to": "ir/product-catalogue.json",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::COLOR_CHIP_SUB_BRAND",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FAN_MODE_NAMES",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::color_chip_brand_code",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_model_support.py",
+   "to": "custom_components/godox_mesh/light.py::GodoxLight._async_send_channels",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_model_support.py",
+   "to": "docs/consolidated/models/model-support.md#how-much-of-this-is-trustworthy-without-a-light",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_model_support.py",
+   "to": "docs/consolidated/models/model-support.md#not-implemented-and-why",
+   "hashed": true
+  },
+  {
+   "from": "scripts/generate_model_support.py",
+   "to": "docs/consolidated/models/model-support.md#what-this-integration-cannot-reach",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#pw-01-fe-00-turns-a-light-on-and-fe-01-turns-it-off-the-app-sends-each-twice",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#pw-01-fe-00-turns-a-light-on-and-fe-01-turns-it-off-the-app-sends-each-twice",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-01-a-status-request-is-answered-by-the-bluetooth-chip-from-ram-never-by-the-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#tr-02-each-reply-is-sent-once-and-an-8-byte-reply-never-repeats",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/firmware/flashing/README.md#what-the-patch-changes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/controller.py",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#a6-battery",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#fx-03-an-unknown-symbol-sent-from-colour-temperature-mode-starts-the-stored-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#st-09-what-a-light-writes-after-a-command-and-after-a-panel-change-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#tr-02-each-reply-is-sent-once-and-an-8-byte-reply-never-repeats",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#tr-03-b0-and-e0-belong-to-the-uart-the-phone-never-sees-b0-and-never-needs-to-send-e0",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/flashing/README.md#what-the-patch-changes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/flashing/README.md#what-the-patch-changes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/firmware/mcu/c1.md#tp2r-variables",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/live/sl200iiibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "docs/live/sl60iibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol.py",
+   "to": "ir/product-catalogue.json",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/firmware/mcu/README.md#dimming-curve-f0-byte-4",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/live/sl60iibi.md#colour-temperature-and-brightness-limits",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/cct",
+   "to": "docs/live/sl60iibi.md#polling-around-a-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/firmware/mcu/README.md#common-to-every-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/firmware/mcu/c3.md#ul150bi-ii-v102",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/effect",
+   "to": "docs/live/sl60iibi.md#effects",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/fan",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/fan",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/fan",
+   "to": "docs/firmware/mcu/c1.md#le300bi-bi-colour",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/fan",
+   "to": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/fan",
+   "to": "docs/firmware/mcu/c4.md#per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/apk/commands.md#catalogue-code-tables",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/firmware/mcu/c1.md#gels-tp2r-v139",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/firmware/mcu/c2.md#lp400r",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/gel",
+   "to": "docs/live/sl60iibi.md#gels",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/hsi",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/hsi",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/hsi",
+   "to": "docs/firmware/mcu/README.md#f1-byte-5-the-mode-byte",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/hsi",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/power",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/power",
+   "to": "docs/firmware/mcu/README.md#audit-what-each-published-image-does-with-a-command-received-while-off",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/power",
+   "to": "docs/live/sl60iibi.md#brightness-0-as-off",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/power",
+   "to": "docs/live/sl60iibi.md#power",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgb",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgb",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgb",
+   "to": "docs/firmware/mcu/c1.md#mg1200r-full-colour",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgbw",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgbw",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/rgbw",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/apk/commands.md#what-the-app-never-reads-or-sends",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/firmware/bt-chip.md#4-fd-answered-locally-0x2f34",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/firmware/bt-chip.md#fd-04-on-lk8720-only",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/live/sl60iibi.md#polling-under-load",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/status",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/xy",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/xy",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/commands/xy",
+   "to": "docs/firmware/mcu/c1.md#tp2r-per-command",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/battery",
+   "to": "docs/apk/commands.md#a6-battery",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/battery",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/battery",
+   "to": "docs/firmware/mcu/README.md#battery-record-a6",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/bt-version",
+   "to": "docs/apk/commands.md#af-20-bt-version-and-pa-value",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/bt-version",
+   "to": "docs/firmware/bt-chip.md#42-fd-02-ble-version-0x3016",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/bt-version",
+   "to": "docs/live/sl200iiibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/bt-version",
+   "to": "docs/live/sl60iibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/mcu-version",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/mcu-version",
+   "to": "docs/firmware/bt-chip.md#43-fd-03-mcu-version-0x2f44-and-the-block-at-0x84b15c",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/mcu-version",
+   "to": "docs/live/sl200iiibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/mcu-version",
+   "to": "docs/live/sl60iibi.md#versions",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/status-record",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/status-record",
+   "to": "docs/firmware/bt-chip.md#41-fd-01-record-read-0x2fbe",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/status-record",
+   "to": "docs/live/sl60iibi.md#the-records",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/replies/v2-frame",
+   "to": "docs/apk/commands.md#every-reply-the-app-parses",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/effect-colour-block",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/effect-colour-block",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/effect-rainbow",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/effect-rainbow",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/raw-v3",
+   "to": "docs/apk/commands.md#frame-builders",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-control-mode",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-control-mode",
+   "to": "docs/firmware/bt-chip.md#fc-0x2f92",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-control-mode",
+   "to": "docs/live/sl60iibi.md#register-reads",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-motion-recognize",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-motion-recognize",
+   "to": "docs/firmware/bt-chip.md#fc-0x2f92",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-selfie-cct",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-selfie-cct",
+   "to": "docs/firmware/bt-chip.md#fc-0x2f92",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-smoothness",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-smoothness",
+   "to": "docs/firmware/bt-chip.md#fc-0x2f92",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/register-structured",
+   "to": "docs/apk/commands.md#register-protocol-0xfc--0xac",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/protocol_spec.json#/surface/status-ack",
+   "to": "docs/firmware/bt-chip.md#6-the-uart-link",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#fx-03-an-unknown-symbol-sent-from-colour-temperature-mode-starts-the-stored-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#fx-04-effect-speed-is-not-bounded-per-effect-a-speed-past-an-effects-gears-selects-another-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#gl-01-an-sl60ii-bi-ignores-f8-gel-frames-entirely",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-08-records-a7aa-are-913-bytes-so-their-replies-are-segmented-and-resent-for-about-five-seconds-when-not-acknowledged",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "src/godox_mesh_bt/research/live_probe.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_fx_v3_app_bytes.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_fx_v3_app_bytes.py",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-14-rapid-effect-changes-can-glue-status-frames-into-one-oversized-reply-and-stall-readback-for-about-five-seconds",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#rb-15-f4-gel-frames-are-echoed-into-record-a4-which-is-the-gel-record",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_matching.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_record.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_record.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_record.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_status_record.py",
+   "to": "docs/consolidated/protocol.md#tr-02-each-reply-is-sent-once-and-an-8-byte-reply-never-repeats",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_v2_commands.py",
+   "to": "docs/apk/commands.md#v2-frames-8-bytes",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_v2_status.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_v2_status.py",
+   "to": "docs/consolidated/protocol.md#rb-05-the-end-byte-selects-a-record-a0-is-the-last-colour-temperature-state-and-a3-the-last-effect",
+   "hashed": true
+  },
+  {
+   "from": "tests/test_v2_status.py",
+   "to": "docs/consolidated/protocol.md#rb-07-any-other-end-byte-returns-the-previous-reply-again",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_capabilities.py",
+   "to": "docs/consolidated/protocol.md#fx-01-each-model-has-its-own-effect-symbols-on-the-older-frame-the-symbol-is-the-catalogue-id-minus-one",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_capabilities.py",
+   "to": "src/godox_mesh_bt/protocol.py::FX_V3_COLOR_BLOCK",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_dimming_curve.py",
+   "to": "docs/consolidated/protocol.md#st-11-f0-byte-4-selects-a-dimming-curve-the-light-keeps-and-a-command-without-a-curve-choice-resets-it-to-linear",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_effect_speed.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_effects.py",
+   "to": "docs/apk/commands.md#f7-parameters-per-sub-type",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_effects.py",
+   "to": "docs/apk/commands.md#v3-frames-variable-length",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_gel_mode.py",
+   "to": "docs/apk/state.md#what-each-action-writes-and-sends",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_gel_mode.py",
+   "to": "docs/consolidated/protocol.md#gl-02-a-gel-frame-names-a-gel-by-sortnum-the-colours-live-in-the-light",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_gel_mode.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_gel_mode.py",
+   "to": "docs/consolidated/protocol.md#st-01-a-light-keeps-one-brightness-for-all-its-modes",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_gel_mode.py",
+   "to": "docs/consolidated/protocol.md#st-04-the-mode-is-the-last-mode-commands-except-on-op-lights-which-follow-the-displayed-page",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_polling.py",
+   "to": "docs/consolidated/protocol.md#rb-03-after-each-command-it-acts-on-the-mcu-writes-an-echo-of-the-command-then-a-report--but-only-if-its-state-changed",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_polling.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_cut.py",
+   "to": "docs/consolidated/protocol.md#st-05-power-is-a-flag-outside-the-saved-state-and-lights-boot-on",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_cut.py",
+   "to": "docs/consolidated/protocol.md#st-07-a-light-boots-into-its-saved-mode-and-parameters",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#rb-04-a-poll-soon-after-a-command-returns-the-previous-state-then-the-echo-then-the-report",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#rb-06-end-byte-03-returns-the-mcus-most-recent-frame-and-so-normally-the-current-mode",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#rb-10-no-record-carries-power-state-on-the-tested-mcu",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#rb-11-panel-brightness-changes-reach-the-records-and-are-visible-only-by-polling",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_power_mode.py",
+   "to": "docs/consolidated/protocol.md#st-08-which-record-holds-which-mode-depends-on-the-family",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_versions.py",
+   "to": "docs/apk/commands.md#af-30-product-and-mcu-version",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_versions.py",
+   "to": "docs/consolidated/protocol.md#vr-01-fd-02-returns-the-bluetooth-firmware-version-compiled-into-the-image",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_versions.py",
+   "to": "docs/consolidated/protocol.md#vr-02-fd-03-returns-the-mcu-version-block-the-bluetooth-chip-holds",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_while_off.py",
+   "to": "docs/consolidated/protocol.md#pw-05-what-a-command-received-while-off-does-depends-on-the-mcu-family",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_while_off.py",
+   "to": "docs/consolidated/protocol.md#pw-06-on-a-ul150bi-ii-a-command-while-off-breaks-the-next-power-off-and-power-on",
+   "hashed": true
+  },
+  {
+   "from": "tests_ha/test_while_off.py",
+   "to": "docs/consolidated/protocol.md#pw-07-brightness-0-works-as-off-and-the-next-non-zero-brightness-restores-the-light",
+   "hashed": true
+  }
+ ]
+}

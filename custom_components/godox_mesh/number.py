@@ -1,9 +1,10 @@
 """Number controls for Godox lights: effect speed, and green/magenta tint.
 
 Both are things the vendor app puts on the same screen as brightness but Home
-Assistant's light platform has no attribute for, and neither can be read back
-from the light -- so both are ``assumed_state`` controls that restore their last
-value across restarts.
+Assistant's light platform has no attribute for. Both restore their last value
+across restarts; the effect gear is also read back on models with the older
+effect frame (FX-05). Tint is in the ``A0`` record on several families, at
+family-specific offsets (ST-08), which this integration does not decode.
 
 Effect speed
 ------------
@@ -15,39 +16,44 @@ entity: set the speed, then pick an effect, and the light runs it at that speed.
 
 Only models with at least one multi-speed effect get the control. How many
 steps an effect offers is per-effect (the catalogue calls it ``gear``), so the
-entity's maximum is the highest any of the model's effects accepts; selecting a
-speed above what the current effect supports is harmless, the firmware clamps.
+entity's maximum is the highest any of the model's effects accepts. The light
+does **not** clamp a speed above what the running effect supports: on the older
+frame the speed indexes one flat table, so Flash Light at speed 3 runs Lightning
+(FX-04). The light entity therefore clamps it to the effect's own range.
 
 Effects differ in how many speeds they accept -- most take none at all -- so the
 entity publishes the ones that respond to it as attributes. Without that the
 slider looks broken on the majority of effects, which simply ignore it.
 
-Like the fan, speed cannot be read back — no status record reports it — so this
-is an ``assumed_state`` control that restores its last value across restarts.
+On older-frame (``F3``) models on the SH79F6442P the running effect's gear is
+reported in record ``A3`` (FX-05), and a poll writes it back here; on the newer
+frame the effect record is ``A7`` (ST-08), which is not read, and the control
+shows what was last set.
 """
+
+# derives-from: FX-04 @bb4ef761d4
+# derives-from: FX-05 @9cdb501975
+# derives-from: ST-08 @985732b5ab
 
 from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
-    DOMAIN,
     SIGNAL_EFFECT_CHANGED,
     SIGNAL_EFFECT_SPEED_CHANGED,
     SIGNAL_TINT_CHANGED,
     SIGNAL_XY_CHANGED,
 )
-from .models import GodoxConfigEntry, GodoxNode, GodoxRuntimeData
+from .models import GodoxConfigEntry, GodoxNode, GodoxRuntimeData, node_device_info
 
 PARALLEL_UPDATES = 1
 
@@ -69,7 +75,7 @@ async def async_setup_entry(
         if node.use_xy and node.capabilities.supports_xy:
             entities.append(GodoxChromaticityNumber(data, node, entry_address, axis="x"))
             entities.append(GodoxChromaticityNumber(data, node, entry_address, axis="y"))
-    async_add_entities(entities)
+    async_add_entities(data.provide(entities))
 
 
 class GodoxEffectSpeedNumber(NumberEntity, RestoreEntity):
@@ -94,19 +100,16 @@ class GodoxEffectSpeedNumber(NumberEntity, RestoreEntity):
         """Initialize the effect-speed control."""
         self._data = data
         self._node = node
-        self._attr_native_value = data.effect_speeds.get(node.address, 0)
+        # Unset on the newer frame shows as unknown: the light is then sent the
+        # vendor app's own starting speed, which differs per effect.
+        self._attr_native_value = data.effect_speeds.get(
+            node.address, None if node.capabilities.effect_version == 1 else 0
+        )
         node_id = f"{entry_address}_{node.address:04x}"
         # The light entity's unique id, which keys the effect-changed signal.
         self._light_unique_id = node_id
         self._attr_unique_id = f"{node_id}_effect_gear"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, node_id)},
-            connections=(
-                {(dr.CONNECTION_BLUETOOTH, entry_address)}
-                if node.address == self._data.link.proxy_node_address
-                else set()
-            ),
-        )
+        self._attr_device_info = node_device_info(data.link, node, entry_address)
 
     @property
     def native_max_value(self) -> float:
@@ -140,13 +143,17 @@ class GodoxEffectSpeedNumber(NumberEntity, RestoreEntity):
 
     @callback
     def _effect_changed(self) -> None:
-        """Re-publish, so the slider's range matches the new effect.
+        """Re-publish, so the slider's range and value match the light.
 
-        The range can shrink -- switching from a three-speed effect to a
-        one-speed one -- and a value left above the new maximum renders as a
-        slider pushed past its own end. Clamp it, and record the clamp so the
-        next effect command sends what the control is showing.
+        The gear is taken from the shared value, which a poll writes back on
+        the older frame (FX-05). The range can shrink -- switching from a
+        three-speed effect to a one-speed one -- and a value left above the new
+        maximum renders as a slider pushed past its own end. Clamp it, and
+        record the clamp so the next effect command sends what the control is
+        showing.
         """
+        if (stored := self._data.effect_speeds.get(self._node.address)) is not None:
+            self._attr_native_value = stored
         ceiling = self.native_max_value
         if self._attr_native_value is not None and self._attr_native_value > ceiling:
             self._attr_native_value = ceiling
@@ -174,7 +181,7 @@ class GodoxEffectSpeedNumber(NumberEntity, RestoreEntity):
         }
 
     async def _restore(self) -> None:
-        """Restore the last speed, since the light cannot report it."""
+        """Restore the last speed across a restart."""
         if (last_state := await self.async_get_last_state()) is None:
             return
         try:
@@ -198,18 +205,15 @@ class GodoxEffectSpeedNumber(NumberEntity, RestoreEntity):
         # Like tint, speed rides the effect frame, so signal the light to re-send
         # its running effect rather than reconstruct the frame here. When no
         # effect is running the light ignores it and the value is used next time.
-        async_dispatcher_send(
-            self.hass,
-            SIGNAL_EFFECT_SPEED_CHANGED.format(node_id=self._light_unique_id),
-        )
+        await self._data.async_tell_light(self._node.address, SIGNAL_EFFECT_SPEED_CHANGED)
 
 
+# derives-from: ST-08 @985732b5ab
 class GodoxTintNumber(NumberEntity, RestoreEntity):
     """Green/magenta tint applied alongside colour temperature.
 
     The ``0xF0`` command carries a tint field next to brightness and colour
-    temperature, and 83 of the 186 known models have a range for it -- half of
-    them +/-100, the rest +/-50. Home Assistant's light platform has no tint
+    temperature, and many models have a range for it, either +/-100 or +/-50. Home Assistant's light platform has no tint
     attribute, so this sets the value the light's next colour-temperature
     command will carry. Negative is green, positive magenta, matching both the
     wire encoding and the vendor app's own slider.
@@ -239,17 +243,10 @@ class GodoxTintNumber(NumberEntity, RestoreEntity):
         # The light entity's unique id, which keys the tint-changed signal.
         self._light_unique_id = node_id
         self._attr_unique_id = f"{node_id}_tint"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, node_id)},
-            connections=(
-                {(dr.CONNECTION_BLUETOOTH, entry_address)}
-                if node.address == self._data.link.proxy_node_address
-                else set()
-            ),
-        )
+        self._attr_device_info = node_device_info(data.link, node, entry_address)
 
     async def async_added_to_hass(self) -> None:
-        """Restore the last tint, since the light cannot report it."""
+        """Restore the last tint, since this integration does not read it back."""
         await super().async_added_to_hass()
         if (last_state := await self.async_get_last_state()) is None:
             return
@@ -273,9 +270,7 @@ class GodoxTintNumber(NumberEntity, RestoreEntity):
         self._data.tints[self._node.address] = tint
         self._attr_native_value = tint
         self.async_write_ha_state()
-        async_dispatcher_send(
-            self.hass, SIGNAL_TINT_CHANGED.format(node_id=self._light_unique_id)
-        )
+        await self._data.async_tell_light(self._node.address, SIGNAL_TINT_CHANGED)
 
 
 class GodoxChromaticityNumber(NumberEntity, RestoreEntity):
@@ -321,14 +316,7 @@ class GodoxChromaticityNumber(NumberEntity, RestoreEntity):
         node_id = f"{entry_address}_{node.address:04x}"
         self._light_unique_id = node_id
         self._attr_unique_id = f"{node_id}_xy_{axis}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, node_id)},
-            connections=(
-                {(dr.CONNECTION_BLUETOOTH, entry_address)}
-                if node.address == data.link.proxy_node_address
-                else set()
-            ),
-        )
+        self._attr_device_info = node_device_info(data.link, node, entry_address)
 
     def _pair(self) -> tuple[float, float]:
         """The node's current coordinates, defaulting to neutral white."""
@@ -377,6 +365,8 @@ class GodoxChromaticityNumber(NumberEntity, RestoreEntity):
             (value, y) if self._axis == "x" else (x, value)
         )
         self.async_write_ha_state()
+        # The other slider follows by the signal; the light is handed the pair.
         async_dispatcher_send(
             self.hass, SIGNAL_XY_CHANGED.format(node_id=self._light_unique_id)
         )
+        await self._data.async_tell_light(self._node.address, SIGNAL_XY_CHANGED)

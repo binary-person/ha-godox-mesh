@@ -16,9 +16,11 @@ Examples
 
 from __future__ import annotations
 
-import logging
+import dataclasses
 import json
+import logging
 import os
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +32,8 @@ MESH_STATE_FILENAME = "mesh_state.json"
 STATE_PATH_ENV_VAR = "GODOX_MESH_BT_STATE"
 CONFIG_DIR_ENV_VAR = "GODOX_MESH_BT_CONFIG_DIR"
 APP_CONFIG_DIR_NAME = "godox-mesh-bt"
+#: The largest mesh sequence number: SEQ is 24 bits.
+MAX_SEQUENCE_NUMBER = 0xFFFFFF
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +82,7 @@ class MeshState:
 
     def __post_init__(self) -> None:
         for key_name, value in {"network_key": self.network_key, "app_key": self.app_key}.items():
-            if len(value) != 32:
+            if len(value) != 32 or not all(c in "0123456789abcdefABCDEF" for c in value):
                 raise ValueError(f"{key_name} must be 16 bytes hex")
         if self.sequence_number < 0:
             raise ValueError("sequence_number must be non-negative")
@@ -174,7 +178,10 @@ class MeshState:
         Returns
         -------
         None
-            The file is written in place.
+            The file is replaced atomically -- written to a temporary file
+            beside it, synced, then renamed over it -- so a crash mid-write
+            never truncates the only copy of the keys. It is readable by its
+            owner only.
 
         Examples
         --------
@@ -186,7 +193,19 @@ class MeshState:
         """
 
         logger.debug("saving mesh state to %s", path)
-        Path(path).write_text(json.dumps(self.to_dict(), indent=2, sort_keys=True) + "\n")
+        target = Path(path)
+        text = json.dumps(self.to_dict(), indent=2, sort_keys=True) + "\n"
+        # mkstemp creates the file with mode 0600.
+        fd, temporary = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
+        try:
+            with os.fdopen(fd, "w") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, target)
+        except BaseException:
+            Path(temporary).unlink(missing_ok=True)
+            raise
 
     @classmethod
     def load(cls, path: str | Path) -> MeshState:
@@ -234,16 +253,12 @@ class MeshState:
         """
 
         logger.debug("advancing sequence by %s from %s", amount, self.sequence_number)
-        return MeshState(
-            network_key=self.network_key,
-            app_key=self.app_key,
-            device_key=self.device_key,
-            device_address=self.device_address,
-            provisioner_address=self.provisioner_address,
-            node_address=self.node_address,
-            sequence_number=self.sequence_number + amount,
-            iv_index=self.iv_index,
-        )
+        if self.sequence_number + amount > MAX_SEQUENCE_NUMBER:
+            raise ValueError(
+                "mesh sequence numbers are exhausted (24 bits); the network needs an IV Index update"
+            )
+        # Every other field is kept, the element count included.
+        return dataclasses.replace(self, sequence_number=self.sequence_number + amount)
 
     @classmethod
     def from_telink_shared_xml(cls, xml_text: str) -> MeshState:

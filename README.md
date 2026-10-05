@@ -16,41 +16,43 @@ lights cost one connection slot rather than ten.
 
 ## Supported hardware
 
-**186 Godox Bluetooth Mesh lights**, across all three of Godox's mesh radios
+**<!-- counts:lights -->186<!-- /counts --> Godox Bluetooth Mesh lights**, across all three of Godox's mesh radios
 (LK8620, LK8720, LK8728B). They all speak one identical vendor protocol, so
 support is not per-model code — the integration ships a capability table and
 reads the light's own model ID during pairing.
 
 | | |
 |---|---|
-| On/off, brightness, effects | all 186 |
-| Colour temperature, per-model range | 159 bi-colour models |
-| Brightness only (fixed daylight) | 27 models |
-| Battery level | 25 battery-capable models, opt-in |
+| On/off, brightness | all <!-- counts:lights -->186<!-- /counts --> |
+| Effects | <!-- counts:effects -->177<!-- /counts --> models |
+| Colour temperature, per-model range | <!-- counts:cct_range -->159<!-- /counts --> bi-colour models |
+| No colour-temperature control | <!-- counts:no_cct_range -->27<!-- /counts --> models: <!-- counts:fixed_5600 -->25<!-- /counts --> fixed 5600 K, plus the CL10 (colour only) and the LT1 (pixel modes only) |
+| Battery level | <!-- counts:battery -->25<!-- /counts --> battery-capable models, on by default |
 
 Families include SL, ML, P, M, LA, F, MG, LE, LC, LP, WT, DL, TL, UL, LDX, RS,
-OP and others. Godox's mesh range is 190 products in total; the other 4 are
+OP and others. Godox's mesh range is <!-- counts:mesh_products -->190<!-- /counts --> products in total; the other <!-- counts:mesh_accessories -->4<!-- /counts --> are
 motorised accessories (the AD00-01/AD00-02 soft-light modifiers, AD88 and
 LF100MPY) that report no colour temperature and are not exposed as lights.
 
-**Find your model:** [docs/models.md](docs/models.md) is a generated,
+**Find your model:** [docs/consolidated/models/models.md](docs/consolidated/models/models.md) is a generated,
 one-row-per-model list — what each light gets, how confident that support is,
 and anything the vendor app can do that this integration cannot. Regenerate it
 with `uv run python scripts/generate_model_support.py`.
 
 **Is your model verified?** Only a handful are confirmed on real hardware so far
-— [docs/models.md](docs/models.md) marks which, with any known quirks. The rest
+— [docs/consolidated/models/models.md](docs/consolidated/models/models.md) marks which, with any known quirks. The rest
 are catalogue-derived: the integration sends the vendor app's own frames, but
 the specific light has not been exercised here. If yours works — or misbehaves —
 please post it on the [model support
 board](https://github.com/binary-person/ha-godox-mesh/issues/1); confirmed
-models and quirks are curated into `docs/model_notes.json`.
+models and quirks are curated into `docs/consolidated/models/model-notes.json`.
 
-**Not supported:** 36 Godox products that are Bluetooth but *not* mesh —
+**Not supported:** <!-- counts:not_mesh -->36<!-- /counts --> Godox products that are *not* mesh
+(<!-- counts:not_mesh_with_bt_firmware -->33<!-- /counts --> of them report Bluetooth firmware) —
 including the FL100BI/200Bi/400BI/600BI, LF20BI/LF30BI, LA150D/200D/300D II,
 LC500R II and Mini, MG4800R/D, and AT20 Battery. Godox's own app cannot reach
 them over mesh either. See
-[docs/model-support.md](docs/model-support.md) for the full list and the
+[docs/consolidated/models/model-support.md](docs/consolidated/models/model-support.md) for the full list and the
 evidence.
 
 ## Requirements
@@ -64,18 +66,20 @@ Nothing is installed from PyPI — the library ships inside the integration.
 
 ## Install
 
-1. In HACS, choose **Integrations → ⋮ → Custom repositories**.
-2. Add `https://github.com/binary-person/ha-godox-mesh` with category
-   **Integration**, then install *Godox Bluetooth Mesh*.
+1. In HACS, open the **⋮** menu (top right) → **Custom repositories**.
+2. Add `https://github.com/binary-person/ha-godox-mesh` with type
+   **Integration**, then search for *Godox Bluetooth Mesh* and download it.
 3. Restart Home Assistant.
 4. The light is usually discovered automatically. Otherwise go to
    **Settings → Devices & services → Add integration → Godox Bluetooth Mesh**.
 
 ## Setup
 
-The config flow offers two paths to get the keys. After either, you pick which
-model the light is (which sets its controls) and how its state is read, on the
-two steps that follow.
+The config flow offers up to three paths to get the keys: provision this light,
+add it to a Godox mesh you already set up here (shown once there is one), or
+paste existing keys. Then you confirm which model the light is (pre-selected
+when the light advertises it), which sets its controls, and choose how it is
+switched off and how its state is read.
 
 ### Provision this light
 
@@ -91,8 +95,8 @@ again until you reset it and re-add it there.
 
 ### Use existing mesh keys
 
-For a light already provisioned elsewhere — by the upstream CLI, or imported
-from the Godox app. Paste the contents of its `mesh_state.json`:
+For a light already provisioned elsewhere, for example by the bundled
+`godox-mesh provision` CLI. Paste the contents of its `mesh_state.json`:
 
 ```json
 {
@@ -107,7 +111,7 @@ from the Godox app. Paste the contents of its `mesh_state.json`:
 ```
 
 Only `network_key` and `app_key` are required; everything else falls back to
-the values shown. On import the sequence number is raised to at least 300000 —
+the values shown, except that there is then no device key. On import the sequence number is raised to at least 300000 —
 see [Troubleshooting](#the-light-ignores-commands).
 
 ## Several lights
@@ -122,9 +126,13 @@ After adding the first light, use **Configure** on the integration:
 - **Provision a new light onto this network** — factory reset the light, pick
   it from the list. It joins using the keys this entry already holds, is
   assigned the next free unicast address, and has the application key bound.
-- **Configure a light** — set a light's model and how its state is read
-  (readback and colour-temperature polling), correcting a wrong model pick
-  without removing and re-adding it.
+- **Configure a light** — set a light's model and its settings (switching off
+  and on, reading its state and battery, colour controls; see
+  [Settings per light](#what-can-be-read-back-and-what-cannot)), correcting a
+  wrong model pick without removing and re-adding it.
+- **Reprovision a factory-reset light** — puts a light that was factory reset
+  back onto this network at its old address, so it keeps its name, settings
+  and entities.
 - **Remove a light** — removes its entity and device. The last light cannot be
   removed; delete the integration entry instead.
 
@@ -185,34 +193,48 @@ held for five minutes of idle time, then released so the adapter's slot is free.
 
 ## What the entity does
 
-Each light is a colour-temperature entity — brightness plus its colour range —
-and the lighting effects the firmware supports. Values are restored across
+Each light is one `light` entity with the colour modes its model has (colour
+temperature, hue and saturation, direct channels or CIE xy), its gels and the
+lighting effects the firmware supports. Values are restored across
 restarts.
 
 **Controls follow the model.** At pairing, the config flow asks which model the
-light is (a searchable list) and gives it the right controls from there: the
+light is (a searchable list, pre-selected when the light advertises its model)
+and gives it the right controls from there: the
 correct colour-temperature range — 2800–6500 K, 1800–10000 K, and so on — or, for
 a fixed-daylight light, brightness only with no colour slider. This comes from a
 per-model capability table, so a new Godox mesh light is a new table row, not new
 code. If you leave the model unset, the light still works on a standard
 2800–6500 K colour-temperature control.
 
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#effects @275372b098 -->
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#keeping-state @28379c45a5 -->
 **Effects are named, and per-model.** An SL200III Bi offers Lightning, Candle
 and Firework — the effects that model actually ships — rather than a numbered
-list shared across the range. Selecting an effect and setting a colour
-temperature are mutually exclusive in the protocol, so doing either clears the
-other. A model the table does not know falls back to a small set named by
+list shared across the range. RGB Fade, RGB Flow and RGB Chase, which the TP
+and TPC lights list, are offered too, sent as the Godox app sends them before
+any colours are picked: their colour blocks cannot be chosen from an effect
+list. Selecting an effect, a gel and setting a colour or colour temperature are
+mutually exclusive in the protocol, so doing any one clears the others. A model the table does not know falls back to a small set named by
 number.
+
+<!-- derives-from: custom_components/godox_mesh/capabilities.py::GodoxEffect.speed_max @d866b3a0c3 -->
+<!-- derives-from: FX-04 @bb4ef761d4 -->
 
 **Effect gear** is a separate `number` entity, because Home Assistant's light
 platform has no concept of it. Set it before picking an effect, or change it
 while one is running — it re-sends the effect and takes hold at once. It appears
-only for the 55 models with at least one multi-gear effect. The value is the
-effect's gear index, not a slow-to-fast speed: the firmware decides what each
-gear looks like, and the catalogue gives only a count, so the numbers carry no
-guaranteed direction.
+on all <!-- counts:effects -->177<!-- /counts --> models with effects. The <!-- counts:effects_f7 -->122<!-- /counts --> on the newer effect frame take a 0–100
+speed on the effects that have one; Lightning, Police Car, SOS and Music take
+none, and the slider does not apply to them. Until it is set, a newer-frame
+model's number shows unknown and its effect starts at the vendor app's own
+initial speed; an older-frame model's starts at gear 0. Each of the <!-- counts:effects_f3 -->55<!-- /counts --> on the older frame has at least one
+effect with more than one gear. On the older frame the value is the effect's
+gear index, not a slow-to-fast speed: the firmware decides what each gear looks
+like, and the catalogue gives only a count, so the numbers carry no guaranteed
+direction.
 
-**Most effects ignore it**, and you can see which before choosing: the effect
+**On the older frame some effects ignore it**, and you can see which before choosing: the effect
 list annotates the ones that have gears — *Lightning (2 gears)* — and leaves
 the rest plain. On an SL200III Bi two of seven are annotated; on a TL60,
 thirteen of fourteen.
@@ -233,74 +255,141 @@ lists thirteen, most with three. The value is clamped per effect, so asking for
 gear 2 while running a one-gear effect sends 0 rather than being rejected.
 
 The gear is deliberately *not* folded into the effect list. It would read well on
-a light like the SL200III (7 effects becoming 9 entries), but 51 of the 55
-affected models have three-gear effects, which would turn a 14-entry dropdown
+a light like the SL200III (7 effects becoming 9 entries), but <!-- counts:effects_f3_three_gear -->51<!-- /counts --> of the <!-- counts:effects_f3 -->55<!-- /counts -->
+older-frame models have three-gear effects, which would turn a 14-entry dropdown
 into 39 rows of near-duplicates.
 
-**Fan speed** is a separate `select` entity, for the 73 models that expose
-controllable speeds. Its first position is *Silent*, not off — you cannot stop
-the cooling fan over the protocol.
+**Fan speed** is a separate `select` entity, for the <!-- counts:fan -->73<!-- /counts --> models that expose
+controllable speeds. Its first position is labelled *Silent* (the catalogue's
+own name in every language but English, which says OFF); whether it stops the
+fan on any model has not been tested.
 
 ### What can be read back, and what cannot
+<!-- derives-from: ST-08 @985732b5ab -->
+<!-- derives-from: ST-09 @bd6bfb9617 -->
+<!-- derives-from: FX-05 @9cdb501975 -->
+<!-- derives-from: RB-11 @f2ffe05ab7 -->
+<!-- derives-from: RB-16 @678520a107 -->
+<!-- derives-from: docs/consolidated/polling.md#what-a-poll-can-see-by-family @41bd4c4700 -->
 
 This is the distinction that matters in daily use, because a light that cannot
-report something will always show you what Home Assistant last sent it:
+report something will always show you what Home Assistant last sent it. What a
+light reports at all depends on its MCU family: some report every command and
+panel change, some only echo commands, and some report nothing
+([what a poll can see, by family](docs/consolidated/polling.md#what-a-poll-can-see-by-family)).
+Both lights tested report.
 
 | | Polled | If your light misreports it |
 |---|---|---|
-| Brightness | yes | — reliable on every light tested, panel changes included |
-| Colour temperature | yes, **can be switched off** | turn off *Include colour temperature* |
-| Battery | yes, battery models | — |
-| Effect | **no** | shows the last effect you selected |
-| Effect gear | **no** | shows the last gear you selected |
+| Brightness | yes, in colour-temperature mode, older-frame effects and, where the family reports it, gel mode; **can be switched off** | turn off *Include brightness* |
+| Colour temperature | yes, in colour-temperature mode, **can be switched off** | turn off *Include colour temperature* |
+| Colour (HSI, RGB, xy), gel | **no** — those records are not decoded | shows what was last set |
+| Effect, effect gear | older effect frame only: confirmed on an SL60II Bi, expected on the other models with that frame | elsewhere shows the last effect and gear you selected |
 | Fan speed | **no** | shows the last speed you selected |
+| Battery | separately, see below | — |
 
-Effect and fan are write-only: no status record reports them, and Godox's own
-app never reads them back either. Those entities are `assumed_state` and restore
-their last value across restarts.
+Brightness is read back on both lights tested, panel changes included.
 
-Colour temperature is the one that can go wrong in a way you would notice, and
-the only one with a switch. On most lights it is accurate. On a few — the
-SL200III Bi among them — a change made on the light's *own dial* is answered
-with a fixed placeholder instead of the real value, so the slider in Home
-Assistant would jump to something that is not what the light is doing. Turning
-*Include colour temperature* off leaves brightness polling untouched and keeps
-the colour slider on whatever was last commanded.
+On the SL60II Bi, which uses the older `0xF3` effect frame, the running effect
+and its gear are read from status record `A3`, for commands and panel changes
+alike
+([FX-05](docs/consolidated/protocol.md#fx-05-the-running-effect-its-gear-and-its-brightness-can-be-read-back));
+other older-frame models are expected to do the same but are untested. Lights
+on the newer `0xF7` frame keep their effect in record `A7`, which the
+integration does not decode, so on those the effect and gear show what was last
+set. The fan is not read back either. Entities that are not read back are
+`assumed_state` and restore their last value across restarts.
 
-**Live state can be polled on stock firmware** — no patch, no flashing. Turn on
-*Show the light's actual state* in the integration's options and Home Assistant
-asks the light what it is actually doing instead of showing what was last
-commanded:
+Colour temperature is the one most likely to go wrong in a way you would
+notice. On the SL60II Bi it follows changes made on the light's *own dial*. On
+the SL200III Bi it does not: after a dial change the record keeps showing
+5600 K (whether that is a stale value or a constant cannot be told), so the
+slider in Home Assistant would jump to something that is not what the light is
+doing, and that model's colour-temperature polling is off by default. Other
+models are untested. Turning *Include colour temperature* off leaves brightness
+polling untouched and keeps the colour slider on whatever was last commanded.
+
+**Live state can be polled on stock firmware** — no patch, no flashing — on
+lights whose MCU reports it. Turn on *Read the light's state* in the light's
+settings and Home Assistant asks the light what it is actually doing instead of
+showing what was last commanded. It is on by default only on the two models
+verified on hardware, the SL60II Bi and the SL200III Bi; elsewhere turn it on
+yourself:
 
 - **Brightness** is live, including changes made on the light's own control
-  panel. Verified on an SL200III Bi and an SL60II Bi.
+  panel. Verified on an SL200III Bi and an SL60II Bi; panel changes reach the
+  records only on some MCU families.
 - **Colour temperature** is live when it was set from Home Assistant. For a
-  change made on the light's own *panel*, behaviour differs by model: the
-  SL60II Bi reports it correctly, the SL200III Bi returns a fixed placeholder.
+  change made on the light's own *panel*, behaviour differs by model, as above.
   The integration shows what the light reports rather than guessing which is
   which. If your light reports a colour temperature that is not its real
   setting, turn off *Include colour temperature*.
-- **Battery** is read the same way, on stock firmware.
 
 With polling on, a light that stops answering — powered off, or out of range —
 shows **unavailable** after a few missed polls, and comes back when it answers
-again. A light without polling has no such signal, so it always shows its last
-commanded state and stays available.
+again. A light with no reading on (neither state nor battery) has no such
+signal, so it always shows its last commanded state and stays available.
 
 With polling off, every entity is `assumed_state` and shows what was last
-commanded. See [docs/readback-hardware-findings.md](docs/readback-hardware-findings.md)
+commanded. See [docs/live/README.md](docs/live/README.md)
 for exactly what was measured, on which light.
 
+<!-- derives-from: PW-07 @285f8b8b60 -->
+<!-- derives-from: RB-10 @f671c98ed2 -->
+<!-- derives-from: ST-05 @a965c71b40 -->
+<!-- derives-from: docs/consolidated/polling.md#switching-off-and-on @752bb67332 -->
+**Settings per light** are in three groups, under *Configure* → the light:
+
+- **Switching off and on.** *How to switch off*: **0 % brightness** (default) —
+  off sets the light to 0 %, and on returns it to the last brightness. On a
+  light that reports its brightness, polling sees it go off and on, including
+  from its own brightness control on the models that report a change made
+  there. Or **Power command**, the light's own on/off as the Godox app uses,
+  which no poll can see; on many models a light switched off this way comes
+  back on after a power cut. Where the model's firmware is known to start up
+  on, Home Assistant shows it on again when it answers after being
+  unavailable — which needs a reading on (state or battery), since a light
+  with none is never marked unavailable; elsewhere it keeps showing it off
+  ([polling.md](docs/consolidated/polling.md#switching-off-and-on)). *Also send power-on when turning
+  on from off* (default off) adds the power command to a turn-on, to bring back a
+  light switched off by the power command elsewhere: the app, an earlier
+  version of this integration, or the light's power button. After a power-on the
+  integration waits 0.1 s before the next command.
+- **Reading the light.** *Read the light's state* (polling), the poll
+  interval (default every 10 s), and whether brightness and colour temperature
+  are taken from it; and, on battery models, *Read the battery* (on by default,
+  every 60 s).
+- **Colour controls** (models that accept CIE xy): use x/y instead of hue and
+  saturation.
+
+How polling handles replies, commands in between and lights that stop answering
+is in [docs/consolidated/polling.md](docs/consolidated/polling.md).
+
+<!-- derives-from: custom_components/godox_mesh/light.py::GodoxLight._async_read_versions @a250690be3 -->
+**Versions.** The device page shows the firmware versions each light reports,
+for every light: `Bluetooth <version>, MCU <version>` — the Bluetooth version
+in hex, `0x66` (LK8620, LK8720) or `0x67` (LK8728B) for the current stock
+images — with the MCU part reading `not reported` when the light's MCU returns
+no version, or `not answered` when a read got no reply. They are read at
+start-up, and again each time a light that did not answer both comes back from
+unavailable.
+
+<!-- derives-from: custom_components/godox_mesh/sensor.py::GodoxBatterySensor @baafa15312 -->
+<!-- derives-from: ST-08 @985732b5ab -->
 **Battery** needs no patch either. Godox does not implement the standard
 Bluetooth Mesh battery model — charge is carried over their vendor protocol, in
-the same family of status records as brightness, and that record answers on
-stock firmware. Enable polling and a sensor appears for each battery-capable
-model. Mains-powered lights (most of the range, including the SL200III Bi) have
-no battery and get no sensor.
+its own status record (`A6`), which answers on stock firmware. A sensor appears
+for each battery-capable model and is read on its own interval (*Read the
+battery*, on by default, and *Battery interval*), whether or not *Read the
+light's state* is on. A missed reply keeps the last charge until the light is
+unavailable, and the charge is restored across a restart; the sensor is listed
+under the device's diagnostics. Mains-powered lights (most of the range,
+including the SL200III Bi) have no battery and get no sensor.
 
-> The battery record was only ever read from a *mains* light, which answers a
-> constant 100 %. That it responds on stock firmware is measured; that a real
-> battery light reports a *changing* percentage is expected but untested.
+> The battery record has only been read from *mains* lights, which answer a
+> constant 100 %. The firmware of the battery models that could be examined
+> writes the record itself; that a real battery light reports a *changing*
+> percentage is expected but untested.
 
 ## Troubleshooting
 
@@ -343,10 +432,13 @@ added, whose address (and those of every light provisioned onto its mesh) is
 remembered so it is not offered again.
 
 ### Re-provisioning
+<!-- derives-from: custom_components/godox_mesh/config_flow.py::GodoxOptionsFlow.async_step_reprovision_node @f6e9e62e56 -->
 
-Put the light back into pairing mode — usually holding the Bluetooth button
-until it flashes, the same as pairing with the Godox app — then remove and
-re-add the integration entry, choosing **Provision this light**.
+Factory reset the light and put it back into pairing mode — usually holding
+the Bluetooth button until it flashes, the same as pairing with the Godox app —
+then use **Configure → Reprovision a factory-reset light** and pick it. It goes
+back at its old address and keeps its name, settings and entities. Removing
+the integration entry instead deletes every light on it.
 
 ## How it works
 
@@ -359,10 +451,10 @@ The standard Bluetooth Mesh models are present on the node but are not wired to
 the hardware, so they can be neither used for control nor trusted for state.
 
 Commands are fire-and-forget on opcode `0x0211F0`. A separate status request is
-answered on `0x0211F1`. [docs/protocol.md](docs/protocol.md) maps the command
+answered on `0x0211F1`. [docs/consolidated/protocol.md](docs/consolidated/protocol.md) maps the command
 set, the framing, the ranges the firmware enforces, and what is still unknown.
 
-[docs/firmware-api.md](docs/firmware-api.md) documents Godox's firmware
+[docs/public-api/firmware-api.md](docs/public-api/firmware-api.md) documents Godox's firmware
 distribution API, reverse-engineered from the Android app — how to look up and
 download an image for any model by `radioId`, and why the images it serves for
 these lights are not the ones you would want for protocol work.
@@ -371,37 +463,72 @@ these lights are not the ones you would want for protocol work.
 
 Everything the Godox app offers for a light-shaped device is exposed as an
 entity, and which controls a given light gets is decided from Godox's own
-per-model catalogue rather than from code. Counts are out of 186 mesh models:
+per-model catalogue rather than from code. Counts are out of <!-- counts:lights -->186<!-- /counts --> mesh models:
 
 | | Models | Where it appears |
 |---|---|---|
-| Colour temperature | 183 | `light` |
-| Hue / saturation (HSI) | 86 | `light` |
-| Direct RGBW / RGBWW channels | 81 | `light` |
-| Effects | 177 | `light` effect list |
-| Effect gear | 177 | `number` |
-| Lighting gels | 70 | `select` |
-| Green/magenta tint | 83 | `number` |
-| Fan speed | 73 | `select` |
-| Battery charge | 25 | `sensor` |
-| Output mode + mains frequency | 10 | two `select`s, one command |
-| Dimming smoothness | 12 | `select` |
-| Accessory recognition | 7 | `switch` |
-| Second (selfie) colour-temperature range | 2 | `select`, swaps the light's range |
-| CIE xy colour | 40 | opt-in; `light` plus two `number`s |
+| Colour temperature | <!-- counts:cct_range -->159<!-- /counts --> | `light` |
+| Hue / saturation (HSI) | <!-- counts:hsi -->86<!-- /counts --> | `light` |
+| Direct RGBW channels | <!-- counts:rgb -->81<!-- /counts --> | `light` |
+| Effects | <!-- counts:effects -->177<!-- /counts --> | `light` effect list |
+| Effect gear | <!-- counts:effects -->177<!-- /counts --> | `number` |
+| Lighting gels | <!-- counts:gels -->70<!-- /counts --> | `select` |
+| Green/magenta tint | <!-- counts:tint -->83<!-- /counts --> | `number` |
+| Dimming curve | <!-- counts:dimming_curve_lights -->75<!-- /counts --> | `select` |
+| Fan speed | <!-- counts:fan -->73<!-- /counts --> | `select` |
+| Battery charge | <!-- counts:battery -->25<!-- /counts --> | `sensor` |
+| Output mode + mains frequency | <!-- counts:control_modes -->10<!-- /counts --> | two `select`s, one command |
+| Dimming smoothness | <!-- counts:smoothness -->12<!-- /counts --> | `select` |
+| Accessory recognition | <!-- counts:attachment -->7<!-- /counts --> | `switch` |
+| Second (selfie) colour-temperature range | <!-- counts:selfie -->2<!-- /counts --> | `select`, swaps the light's range |
+| CIE xy colour | <!-- counts:xy -->40<!-- /counts --> | opt-in; `light` plus two `number`s |
 
+Colour temperature is offered wherever a model's range spans more than one
+value. The catalogue lists a colour-temperature mode for <!-- counts:lists_cct_mode -->183<!-- /counts --> models, but <!-- counts:fixed_5600 -->25<!-- /counts --> of
+those are fixed at 5600 K and get no slider, and the RF1 has a range without
+listing the mode.
+
+<!-- derives-from: ST-11 @1486b88e70 -->
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#effects @275372b098 -->
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#gels @0652d50d9a -->
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#dimming-curve @6c2a3dfa30 -->
+<!-- derives-from: docs/consolidated/vendor-app-vs-integration.md#keeping-state @28379c45a5 -->
 What is deliberately **not** covered, with reasons, is in
-[docs/model-support.md](docs/model-support.md): pixel-light animations, the
-motorised-accessory commands, and the per-effect parameters beyond speed.
+[docs/consolidated/models/model-support.md](docs/consolidated/models/model-support.md#not-implemented-and-why)
+and [docs/consolidated/vendor-app-vs-integration.md](docs/consolidated/vendor-app-vs-integration.md):
+pixel-light animations, the motorised-accessory commands, the per-effect
+parameters beyond speed, and the colours of the RGB Fade, Flow and Chase
+effects. Three
+differences from the vendor app are worth knowing on the models they touch:
+
+- **Dimming curve.** The select starts at *Light's own curve*, which can also be picked again later; while it is chosen, Home
+  Assistant's colour-temperature commands leave the light's own curve alone
+  (a TP or TPC light keeps its exponential default), where the app would send
+  linear. SL RF lights are the exception: they reset to linear either way.
+- **Gels.** The 3200 K / 5600 K base and the hue and saturation offsets the
+  app offers are not exposed; the frame always carries 0 for them. Gel mode is
+  part of the light's state, as an effect is: a brightness change, turn-on or
+  0 % turn-off re-sends the gel, and a colour, colour temperature or effect
+  leaves gel mode, after which the gel select shows *None*.
+- **Controls used while a light is off.** A gel or a register setting (output
+  mode, smoothness, accessory recognition) picked while Home Assistant shows
+  the light off follows the light: where its MCU family is known it is sent,
+  and the light shows on if that turns it on; where it is not known, a gel is
+  held — gel mode with nothing sent — until the next turn-on (kept across a
+  restart) and a register setting is sent at once, both as the app does. After a 0 % off a gel always lights
+  the light, so it shows on
+  ([polling.md](docs/consolidated/polling.md#controls-used-while-the-light-is-off)).
 
 > [!NOTE]
 > Colour, gels, tint and the newer effect frame have not been tested on
-> hardware — both lights available are bi-colour. The *frames* are read
-> byte-for-byte out of the vendor app and asserted as such in the tests, so
-> they should be sound. What would benefit from a report on a colour model is
+> hardware — both lights available are bi-colour. The *frames* follow the
+> vendor app's byte layouts and are asserted as such in the tests (the few
+> deliberate differences are in
+> [vendor-app-vs-integration.md](docs/consolidated/vendor-app-vs-integration.md)),
+> so they should be sound. What would benefit from a report on a colour model is
 > narrower: channel rescaling, the gel number, and whether each model is
 > classified into the right frame format.
-> [docs/model-support.md](docs/model-support.md#how-much-of-this-is-trustworthy-without-a-light)
+> [docs/consolidated/models/model-support.md](docs/consolidated/models/model-support.md#how-much-of-this-is-trustworthy-without-a-light)
 > says exactly which three things those are.
 
 **Arbitrary frames** go out with `send_v2_command_raw` (or `send_payload` for
@@ -425,15 +552,15 @@ async with GodoxController(address, "mesh_state.json") as light:
 
 **Effects** appear in the light entity's effect list, named and per-model: an
 SL200III Bi offers Lightning, Candle and Firework rather than a generic list.
-177 of the 186 known models ship effects. An unknown model falls back to a
+<!-- counts:effects -->177<!-- /counts --> of the <!-- counts:lights -->186<!-- /counts --> known models ship effects. An unknown model falls back to a
 small set named by number.
 
-**Fan speed** appears as a `select` entity, for the 73 models that expose
+**Fan speed** appears as a `select` entity, for the <!-- counts:fan -->73<!-- /counts --> models that expose
 controllable fan speeds over the protocol. Many lights have a cooling fan the
 protocol cannot drive; those get no control. The fan cannot be read back, so
 the entity shows the last speed selected.
 
-See [docs/protocol.md](docs/protocol.md) for the full command set.
+See [docs/consolidated/commands.md](docs/consolidated/commands.md) for the full command set.
 
 ## How this was worked out
 
@@ -442,18 +569,17 @@ from Godox's own app, firmware and public APIs. [docs/README.md](docs/README.md)
 is the index: what to read in what order, and which documents are authoritative
 where they overlap.
 
-The publishable research inputs are committed under
-[reverse-artifacts/](reverse-artifacts/), so the 186-model capability table
+The publishable research inputs are committed under [ir/](ir/), distilled from
+Godox's public API and firmware by the tools in `scripts/`, so the <!-- counts:lights -->186<!-- /counts -->-model capability table
 regenerates from a clean checkout — `uv run python scripts/generate_capabilities.py`
 should reproduce it byte-for-byte. Vendor firmware and the decompiled app are
 not redistributed; the transformation and the checksums are.
 
 ## Repository layout
 
-[repo-map.json](repo-map.json) is a structural map of this repository for anyone
-— human or agent — arriving cold: what each directory is for, which files are
-generated and by what, the derivation chains as explicit edges, where the
-authoritative definition of each concept lives, and what is deliberately absent.
+[docs/README.md](docs/README.md) maps the documentation and how it is derived;
+[ir/repo.json](ir/repo.json) is the generated derivation graph — which tool
+produces which file, and what each hand-written spot was written from.
 
 ## Development
 
@@ -500,9 +626,10 @@ identify the hardware this software interoperates with — nominative use, not a
 claim of origin, endorsement or association.
 
 No Godox firmware, application code or other proprietary material is
-redistributed by this repository. Firmware images are downloaded at run time
-from Godox's own public endpoints; what is published here is the *transformation*
-and the *checksums*. See [reverse-artifacts/README.md](reverse-artifacts/README.md).
+redistributed by this repository. The research scripts fetch firmware images
+from Godox's own public endpoints; what is published here is the
+*transformation* and the *checksums*. The integration itself neither downloads
+nor flashes firmware. See [docs/README.md](docs/README.md#what-is-deliberately-absent).
 
 This software is independent, unofficial, and provided under the terms in
 [LICENSE](LICENSE) — without warranty. Interoperability was achieved by
@@ -534,4 +661,5 @@ That project is the Python library and command-line tool; this one is the Home
 Assistant integration, plus the library changes it needed. For CLI and Python
 API documentation, see upstream.
 
-Tested against a UL60Bi Lite and an SL200III Bi.
+Tested here against an SL60II Bi and an SL200III Bi; the upstream library was
+tested against a UL60Bi Lite.

@@ -3,20 +3,18 @@
 
 Stock firmware answers vendor status request 0xFD from a RAM cache seeded with a
 boot default and refilled only when the MCU volunteers a frame, so a query
-would return stale data -- which hardware disproved, see
-docs/readback-hardware-findings.md. This applies one
-combined patch:
+would return stale data -- which hardware disproved (docs/consolidated/protocol.md,
+Behaviour). This applies one combined patch:
 
   1. Readback — the 0xFD handler also FORWARDS the request to the MCU, whose
      live reply refills the cache. A query then returns current state (the
      cache answer lags one query; see the docs).
-  2. Refresh-on-change — when the MCU signals a panel change (0xB0), the BT chip
-     sends a 0xFD to the MCU so the live value is cached proactively. Panel
-     changes then show up on the client's next read with no lag.
+  2. Refresh on B0 A0 — when the MCU sends a B0 A0 control frame over the UART,
+     the BT chip also sends a 0xFD to the MCU, so the cache is refilled at once.
   3. Reversibility — the reported BLE version is set to 1 so the official Godox
      app offers stock firmware as an "update", i.e. an easy restore path.
 
-Flashing is hardware-proven; the patch itself delivers no observable change. See docs/lk8620-flashing.md.
+Flashing is hardware-proven; the patch itself delivers no observable change. See docs/firmware/flashing/README.md.
 """
 from __future__ import annotations
 
@@ -26,15 +24,22 @@ import struct
 import sys
 from pathlib import Path
 
-# Per-chip anchors, from disassembly (docs/bt-chip-firmware.md):
+# Per-chip anchors, from disassembly (docs/firmware/bt-chip.md):
 #   fd_detour   : local 0xFD handler entry (overwritten with a call to trampoline A)
 #   fd_argsetup : start of the stock forward-path register setup (copied verbatim)
 #   enqueue     : the UART enqueue-to-MCU primitive
 #   b0_handler  : the 0xB0-A0 handler entry (overwritten with a call to trampoline B)
+#   restore     : re-issued after the enqueue call, before the displaced
+#                 instruction. The call clobbers r0-r3; LK8620/LK8728B keep the
+#                 request buffer in r7, but LK8720 keeps it in r2 (`tmov r2, sp`
+#                 at 0x02F28), which the displaced `tloadrb r3, [r2, #1]` reads.
 CHIPS = {
-    "LK8620":  dict(fd_detour=0x02F34, fd_argsetup=0x02ECA, enqueue=0x0E548, b0_handler=0x03282),
-    "LK8720":  dict(fd_detour=0x02F9E, fd_argsetup=0x02F34, enqueue=0x0E618, b0_handler=0x03336),
-    "LK8728B": dict(fd_detour=0x02F34, fd_argsetup=0x02ECA, enqueue=0x0E5D0, b0_handler=0x03286),
+    "LK8620":  dict(fd_detour=0x02F34, fd_argsetup=0x02ECA, enqueue=0x0E548, b0_handler=0x03282,
+                    restore=b""),
+    "LK8720":  dict(fd_detour=0x02F9E, fd_argsetup=0x02F34, enqueue=0x0E618, b0_handler=0x03336,
+                    restore=bytes.fromhex("6a06")),
+    "LK8728B": dict(fd_detour=0x02F34, fd_argsetup=0x02ECA, enqueue=0x0E5D0, b0_handler=0x03286,
+                    restore=b""),
 }
 SHA_TO_CHIP = {
     "aa56783357eae820be9af03e61d5bea3f816bc0f6e7ea52333411cdd5d7afb0c": "LK8620",
@@ -82,9 +87,10 @@ def find_version_byte(img: bytes) -> int | None:
 
 
 def _trampoline_readback(site: int, argsetup: bytes, enqueue: int,
-                         displaced: bytes, ret: int) -> bytes:
+                         displaced: bytes, ret: int, restore: bytes = b"") -> bytes:
     t = bytearray(argsetup)
     t += tjl(site + len(t), enqueue)
+    t += restore
     t += displaced
     t += tjl(site + len(t), ret)
     return bytes(t)
@@ -135,7 +141,7 @@ def build(img: bytes, chip: str, advertise_old_version: bool = True) -> tuple[by
     # 1. readback: 0xFD handler -> forward to MCU, then answer from cache
     rb = _trampoline_readback(site_rb, img[c["fd_argsetup"]:c["fd_argsetup"] + ARGSETUP_LEN],
                               c["enqueue"], img[c["fd_detour"]:c["fd_detour"] + 4],
-                              c["fd_detour"] + 4)
+                              c["fd_detour"] + 4, c["restore"])
     out[site_rb:site_rb + len(rb)] = rb
     out[c["fd_detour"]:c["fd_detour"] + 4] = tjl(c["fd_detour"], site_rb)
 
@@ -187,7 +193,7 @@ def main() -> int:
     args.output.write_bytes(out)
     print(f"chip                : {chip}")
     print(f"readback trampoline : 0x{info['site_readback']:05x} (0xFD forwards to MCU)")
-    print(f"refresh trampoline  : 0x{info['site_refresh']:05x} (0xB0 panel-change -> 0xFD)")
+    print(f"refresh trampoline  : 0x{info['site_refresh']:05x} (MCU B0 A0 -> 0xFD)")
     if info["version_off"] is not None:
         print(f"reported version    : 0x{info['stock_version']:02x} -> 0x01 (app offers stock as restore)")
     print(f"bytes changed       : {info['changed']}")

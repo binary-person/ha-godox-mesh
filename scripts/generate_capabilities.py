@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate ``capabilities_data.json`` from Godox's own product catalogue.
+"""Regenerate ``custom_components/godox_mesh/ir/capabilities.json`` from Godox's own product catalogue.
 
 The integration gives each light the right controls from data rather than from
 per-model code, so this table is the only thing that needs to change when Godox
@@ -8,34 +8,33 @@ result::
 
     uv run python scripts/generate_capabilities.py
 
-It reads the committed artifacts under ``reverse-artifacts/`` by default, so the
+It reads the committed catalogues under ``ir/`` by default, so the
 table is reproducible from a clean checkout. To rebuild from a fresh download
 instead, refresh those artifacts first::
 
-    uv run python reverse-artifacts/refresh.py
+    uv run python scripts/refresh_catalogues.py
 
 Where each field comes from
 ---------------------------
 ``min_kelvin`` / ``max_kelvin``
     ``colorTemp``. Equal values mean a fixed-daylight light, which the
     integration renders with no colour-temperature control at all.
-``fan`` / ``fan_modes``
+``fan_modes``
     ``fanSpeedModes`` -- a *list* of modes with wire codes and localised names.
     It is empty for most of the range. An earlier version of this table read a
     ``hasFan`` field that does not exist in the catalogue, and so marked every
     single model as having a fan.
 ``effects``
     ``effectType`` gives the catalogue effect ids a model ships. The wire
-    symbol is the id **minus one**. Evidence: the vendor app's only
-    ``changeLightFX`` caller passes ``getSymbol() - 1``, and the MCU images that
-    carry an effect table accept exactly that range -- ML100R's accept-list is
-    symbols 1-16, which fits its catalogue ids 4-17 minus one and would *not*
-    fit the raw ids. (An earlier version of this comment cited a ``0xF3``
-    comparison chain in the LK8620 *mesh* image. That chain is not in that
-    binary -- the mesh chip forwards ``0xF3`` to the MCU rather than decoding
-    it -- so the citation was wrong even though the conclusion was right.) Names come from the vendor app's
-    two ``word_fx_type_*`` tables, selected by ``effectVersion`` and indexed by
-    the catalogue id.
+    symbol is the id **minus one** (FX-01): the vendor app's older effect
+    screen sends ``getSymbol() - 1`` in ``F3``, and its newer one uses the id
+    minus one as the ``FxSymbolType`` that picks the ``F7`` builder, whose own
+    sub-type is what goes on the wire (docs/apk/commands.md, "``F7`` parameters
+    per sub-type"); ML100R, for one, acts on ``F7`` selectors 0-13
+    (docs/firmware/mcu/c1.md, "ML100R: the ``F7`` selectors it takes"). Names
+    come from the vendor app's two ``findFxIconOrNameRes`` tables, selected by
+    ``effectVersion`` and keyed by the catalogue id
+    (docs/apk/commands.md, "Catalogue code tables").
 ``battery``
     ``batteryType``, an *integer* where 0 means mains-only.
 ``chip``
@@ -44,8 +43,8 @@ Where each field comes from
     ``modeType`` -- the vendor app's own list of control modes for a model, and
     the authoritative answer to "is this light full-colour?". See
     :data:`_MODE_NAMES`. These fields were absent from the first version of
-    this table, which is why the integration shipped colour-temperature-only
-    entities for 86 models that do HSI.
+    this table, which is why the integration once shipped colour-temperature-only
+    entities for every model that does HSI.
 ``gm_min`` / ``gm_max``
     ``greenMagenta``. Equal values (usually 0/0) mean no tint control.
 ``rgb_display`` / ``rgb_channels``
@@ -55,7 +54,29 @@ Where each field comes from
     :data:`_RGB_LAYOUTS`.
 ``brightness_steps``
     ``luminance``: 100 for whole-percent brightness, 1000 for tenths.
+``while_off``
+    Not from the catalogue: what a light switched off with ``FE 01`` does
+    with a command (PW-05), from its MCU family in
+    ``docs/firmware/mcu-families.json`` -- the frames (first bytes; ``FC``
+    for any register write) that turn it on, and those that light it while
+    it stays off internally (the UL150Bi II, PW-06). ``null`` where the
+    family is unknown: most models, whose MCU image is not published.
+``boots_on``
+    Not from the catalogue either: whether a light that loses mains power
+    comes back on by itself (ST-05) -- its image's own ``boots_on`` in
+    ``docs/firmware/mcu-families.json`` where the image is an exception
+    (RS100Bi, RS100R and ML40Bi wait for the power key; ML100Bi depends on a
+    saved option), else its family's. ``null`` where the family is unknown or
+    the answer depends on something outside the firmware.
 """
+
+# produces: custom_components/godox_mesh/ir/capabilities.json
+# produces: custom_components/godox_mesh/ir/color_chips.json
+# derives-from: ir/product-catalogue.json
+# derives-from: ir/firmware-coverage.json
+# derives-from: ir/color-chips.json
+# derives-from: docs/consolidated/models/model-notes.json
+# derives-from: docs/firmware/mcu-families.json
 
 from __future__ import annotations
 
@@ -64,7 +85,9 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
+# derives-from: docs/apk/commands.md#catalogue-code-tables @4350935c50
 # Effect names from the vendor app (ConfigConstKt.findFxIconOrNameRes), keyed
 # by catalogue effect id. EffectVersion 0 is the older table, 1 the newer.
 _FX_NAMES: dict[int, dict[int, str]] = {
@@ -84,9 +107,10 @@ _FX_NAMES: dict[int, dict[int, str]] = {
 }
 
 
+# derives-from: docs/apk/commands.md#catalogue-code-tables @4350935c50
 #: ``modeType`` codes, from the vendor app's ``getSceneModeTypeList``. Note
 #: that **8 is absent there too**: the app's own dispatch has no branch for it,
-#: so the 34 models that list it get nothing from it. It is carried through
+#: so the models that list it get nothing from it. It is carried through
 #: here as an unnamed code rather than silently dropped.
 _MODE_NAMES: dict[int, str] = {
     1: "cct",
@@ -102,6 +126,7 @@ _MODE_NAMES: dict[int, str] = {
     1002: "pixel_studio",
 }
 
+# derives-from: docs/apk/commands.md#catalogue-code-tables @4350935c50
 #: ``rgb`` codes to the channel layouts they accept, from the vendor app's
 #: ``allRgbModes``. ``RGBW`` is red/green/blue/white; ``RGBWW`` adds a second,
 #: warm white; ``RGBACL`` is red/green/blue plus amber, cyan and lime.
@@ -122,7 +147,7 @@ def _as_int(value: object) -> int | None:
     The catalogue types the same field differently between models -- integers
     for some, decimal strings for others -- so nothing may assume either.
     """
-    if isinstance(value, bool) or value is None:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
     try:
         return int(value)
@@ -165,8 +190,8 @@ def _rgb_channels(product: dict) -> list[str]:
     return list(_RGB_LAYOUTS.get(_as_int(product.get("rgb")) or 0, ()))
 
 
-#: Godox's catalogue spells the same suffixes several ways -- "Bi" 57 times,
-#: "BI" and "bi" twice each, "mini" alongside "Air" and "Pro". These are the
+#: Godox's catalogue spells the same suffixes several ways -- mostly "Bi", but
+#: also "BI" and "bi", and "mini" alongside "Air" and "Pro". These are the
 #: model names shown in the config flow's picker, so the inconsistency is
 #: user-visible. Normalise to the dominant spelling rather than inventing one.
 _NAME_FIXES = {
@@ -209,10 +234,10 @@ def _has_battery(product: dict) -> bool:
 _ALIASES = {"firmware": ("bluetooth",), "products": ("data",)}
 
 
-def _entries(blob: object, key: str) -> list[dict]:
+def _entries(blob: Any, key: str) -> list[dict]:
     """Return the records from either artifact shape.
 
-    The committed artifacts under ``reverse-artifacts/`` nest their records
+    The committed catalogues under ``ir/`` nest their records
     under a named key beside provenance fields; a raw API response nests them
     under ``data``. Both are accepted so the table can be regenerated either
     from the committed snapshot or from a fresh download.
@@ -221,8 +246,9 @@ def _entries(blob: object, key: str) -> list[dict]:
         return blob
     if isinstance(blob, dict):
         for candidate in (key, *_ALIASES.get(key, ()), "data"):
-            if isinstance(blob.get(candidate), list):
-                return blob[candidate]
+            records = blob.get(candidate)
+            if isinstance(records, list):
+                return records
     return []
 
 
@@ -232,8 +258,9 @@ def _chip_by_radio_id(firmware: object) -> dict[str, str]:
     for entry in _entries(firmware, "firmware"):
         if entry.get("category") not in (None, "BTF"):
             continue
+        # The image's name starts with its chip: LK8620_MESH_GD_v000066_....bin
         name = entry.get("firmwareName", "")
-        chip = next((c for c in ("LK8620", "LK8720", "LK8728B") if c in name), None)
+        chip = name.split("_", 1)[0] if "_MESH_" in name else None
         if not chip:
             continue
         for rid in entry.get("supportRadioIds") or []:
@@ -241,8 +268,9 @@ def _chip_by_radio_id(firmware: object) -> dict[str, str]:
     return out
 
 
+# derives-from: FX-01 @6d4159c3ef
 def _effects(product: dict) -> list[dict]:
-    """Wire symbols and names for the effects a model ships."""
+    """Wire symbols and names for the effects a model ships (symbol = id - 1 on both frames, FX-01)."""
     version = product.get("effectVersion")
     names = _FX_NAMES.get(1 if version == 1 else 0, {})
     out: list[dict] = []
@@ -283,6 +311,7 @@ def _fan_modes(product: dict) -> list[dict]:
     # Note the vendor app *does* show the catalogue's English, so an English
     # user of the Godox app sees "OFF" where this shows "Silent". That is a
     # deliberate divergence, not a match.
+    # derives-from: src/godox_mesh_bt/protocol.py::FAN_MODE_NAMES @a418821151
     tidy = {0: "Silent", 1: "Automatic", 2: "Low", 4: "Medium", 3: "High"}
     modes = product.get("fanSpeedModes") or []
     out = [
@@ -300,7 +329,15 @@ def _fan_modes(product: dict) -> list[dict]:
 
 
 #: Reference types to the sub-brand code the V3+ colour-chip frame carries,
-#: decoded from the vendor app's ``ColorChipJson.getSubBrandCommand``.
+#: decoded from the vendor app's ``ColorChipJson.getSubBrandCommand``; the
+#: library's copy is what goes on the wire, so the two must agree
+#: (tests/test_capabilities_generator.py). The frame's 16-bit number is the
+#: gel's sortNum (GL-02); on this wider frame the MG1200R ignores it and names
+#: the gel by this sub-brand and the 1-byte number instead (GL-02).
+# derives-from: src/godox_mesh_bt/protocol.py::COLOR_CHIP_SUB_BRAND @658c9ec51f
+# derives-from: src/godox_mesh_bt/protocol.py::color_chip_brand_code @a8f9568612
+# derives-from: GL-02 @385af753a1
+# derives-from: docs/apk/commands.md#catalogue-code-tables @4350935c50
 _CHIP_SUB_BRAND = {
     "COR.": 0, "CAL.": 1, "COLOR.": 1, "SPC.": 2,
     "600": 2, "CINE.": 3, "COS.": 3, "700": 4,
@@ -372,41 +409,94 @@ def _color_chips(path: Path) -> dict[str, list[dict]]:
     return out
 
 
+# derives-from: PW-05 @83da0ab41e
+# derives-from: PW-06 @4d2bf55cdd
+def _while_off_by_radio_id(families: dict) -> dict[str, dict | None]:
+    """Each audited model's family's ``while_off``, keyed by radioId.
+
+    A model's family comes from its published MCU image (``images``) or, for
+    lights whose image is not served, from its board (``boards``); the
+    family's ``while_off`` says which frames turn a light switched off with
+    ``FE 01`` on, and which light it while it stays off internally (PW-05,
+    PW-06). A model in neither list has no entry: its family is unknown.
+    """
+    kinds = families.get("families") or {}
+    out: dict[str, dict | None] = {}
+    for section in ("images", "boards"):
+        for rid, entry in (families.get(section) or {}).items():
+            behaviour = (kinds.get(entry.get("family")) or {}).get("while_off")
+            out[rid.upper()] = (
+                None
+                if behaviour is None
+                else {
+                    "turns_on": sorted(behaviour.get("turns_on") or []),
+                    "lit_stays_off": sorted(behaviour.get("lit_stays_off") or []),
+                }
+            )
+    return out
+
+
+# derives-from: ST-05 @a965c71b40
+def _boots_on_by_radio_id(families: dict) -> dict[str, bool | None]:
+    """Whether each audited model comes back on after a power cut, keyed by radioId.
+
+    The flag ``FE`` sets is never saved, so a light switched off with it boots
+    on, in its saved state -- unless its firmware waits for the power key or
+    decides from something it does not save (ST-05). An ``images`` or
+    ``boards`` entry's own ``boots_on`` wins over its family's; a model in
+    neither list has no entry: its family is unknown.
+    """
+    kinds = families.get("families") or {}
+    out: dict[str, bool | None] = {}
+    for section in ("images", "boards"):
+        for rid, entry in (families.get(section) or {}).items():
+            family = kinds.get(entry.get("family")) or {}
+            out[rid.upper()] = entry["boots_on"] if "boots_on" in entry else family.get("boots_on")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "--products",
         type=Path,
-        default=Path("reverse-artifacts/product-catalogue.json"),
+        default=Path("ir/product-catalogue.json"),
         help="filtered product catalogue (default: the committed artifact)",
     )
     ap.add_argument(
         "--firmware",
         type=Path,
-        default=Path("reverse-artifacts/firmware-coverage.json"),
+        default=Path("ir/firmware-coverage.json"),
         help="firmware coverage (default: the committed artifact)",
     )
     ap.add_argument(
         "--output",
         type=Path,
-        default=Path("custom_components/godox_mesh/capabilities_data.json"),
+        default=Path("custom_components/godox_mesh/ir/capabilities.json"),
     )
     ap.add_argument(
         "--color-chips",
         type=Path,
-        default=Path("reverse-artifacts/color-chips.json"),
+        default=Path("ir/color-chips.json"),
         help="gel catalogue (default: the committed artifact)",
     )
     ap.add_argument(
         "--color-chip-output",
         type=Path,
-        default=Path("custom_components/godox_mesh/color_chips_data.json"),
+        default=Path("custom_components/godox_mesh/ir/color_chips.json"),
     )
     ap.add_argument(
         "--notes",
         type=Path,
-        default=Path("docs/model_notes.json"),
+        default=Path("docs/consolidated/models/model-notes.json"),
         help="hand-written per-model notes, source of readback/CCT defaults",
+    )
+    ap.add_argument(
+        "--families",
+        type=Path,
+        default=Path("docs/firmware/mcu-families.json"),
+        help="MCU families, source of what a command received while off does "
+        "and of whether a light boots on",
     )
     args = ap.parse_args()
 
@@ -428,17 +518,20 @@ def main() -> int:
         if not rid.startswith("_") and isinstance(entry, dict)
     }
 
+    while_off = _while_off_by_radio_id(json.loads(args.families.read_text()))
+    boots_on = _boots_on_by_radio_id(json.loads(args.families.read_text()))
+
     table: dict[str, dict] = {}
     skipped: list[str] = []
     for product in products:
         rid = (product.get("radioId") or "").upper()
         # `chips` is the set of radioIds a mesh firmware image actually serves,
         # confirmed by a per-radioId sweep of Godox's firmware API
-        # (reverse/btf-per-radioid-verification.json). A model absent from it is
+        # (nocommit/api/btf-per-radioid-verification.json). A model absent from it is
         # Bluetooth but *not* mesh: `hasBtFirmware` is true for those too, so it
         # cannot be the test. The app has no mesh scan signature, handshake or
         # protocol for them, so this integration cannot reach them -- see
-        # docs/model-support.md "What this integration cannot reach".
+        # docs/consolidated/models/model-support.md "What this integration cannot reach".
         if not rid or rid not in chips:
             continue
         ct = product.get("colorTemp") or {}
@@ -459,7 +552,6 @@ def main() -> int:
             "name": _tidy_name(product.get("productName")),
             "min_kelvin": lo,
             "max_kelvin": hi,
-            "fan": bool(fan_modes),
             "fan_modes": fan_modes,
             "battery": battery,
             "chip": chips[rid],
@@ -492,8 +584,20 @@ def main() -> int:
             "rgb_channels": _rgb_channels(product),
             # 100 or 1000; anything else is treated as whole percent.
             "brightness_steps": 1000 if _as_int(product.get("luminance")) == 1000 else 100,
+            # Whether the vendor app offers a dimming-curve choice on this
+            # model's colour-temperature screen (``dimmingCurveMode`` 1). The
+            # integration offers the same choice as a select (ST-11).
+            "dimming_curve": _as_int(product.get("dimmingCurveMode")) == 1,
+            # What a light switched off with FE 01 does with a command, from
+            # its MCU family (PW-05); None where the family is unknown.
+            "while_off": while_off.get(rid),
+            # Whether a light that loses mains power comes back on by itself,
+            # from its MCU image or family (ST-05); None where unknown.
+            "boots_on": boots_on.get(rid),
             # Out-of-the-box readback/polling defaults from verified findings
-            # (docs/model_notes.json). Fallback: readback off, poll_cct on.
+            # (docs/consolidated/models/model-notes.json). Fallback: readback
+            # off, colour-temperature polling on. model-notes.json may set only
+            # these two (tests/test_capabilities_generator.py).
             "readback_default": bool(defaults.get(rid, {}).get("readback", False)),
             "poll_cct_default": bool(defaults.get(rid, {}).get("poll_cct", True)),
             # A one-line known quirk shown on the settings step, from the same
@@ -513,7 +617,10 @@ def main() -> int:
     # is underscore-prefixed so it cannot collide with a 4-hex radioId.
     document = {
         "_generated_by": "scripts/generate_capabilities.py",
-        "_inputs": [str(args.products), str(args.firmware)],
+        "_inputs": [
+            str(args.products), str(args.firmware), str(args.color_chips), str(args.notes),
+            str(args.families),
+        ],
         "_note": (
             "Generated -- do not hand-edit. Regenerate with "
             "`uv run python scripts/generate_capabilities.py`."
@@ -548,7 +655,7 @@ def main() -> int:
         return sum(1 for v in table.values() if predicate(v))
 
     print(f"wrote {args.output} with {len(table)} models")
-    print(f"  with a fan       : {count(lambda v: v['fan'])}")
+    print(f"  with a fan       : {count(lambda v: v['fan_modes'])}")
     print(f"  with effects     : {count(lambda v: v['effects'])}")
     print(f"    older 0xF3 frame: {count(lambda v: v['effects'] and not v['effect_version'])}")
     print(f"    newer 0xF7 frame: {count(lambda v: v['effects'] and v['effect_version'])}")

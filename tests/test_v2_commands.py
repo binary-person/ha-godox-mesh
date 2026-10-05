@@ -39,14 +39,14 @@ def test_build_v2_change_cct() -> None:
     assert command.hex().upper() == f"F0323832000000{expected_crc:02X}"
 
 
+# derives-from: docs/apk/commands.md#v2-frames-8-bytes @ca2f509936
 def test_build_v2_get_battery_power() -> None:
-    # GodoxCommandApi.getBatteryPower(address)
-    # model=0xFD (253), end_byte=0xE5 (229), data=[0x01]
-    command = build_v2_command(0xFD, 0xE5, bytes([0x01]))
-    # Expected: FD 01 FF FF FF FF E5 <CRC8>
+    # GodoxCommandApi.getBatteryPower(address): end byte 0xA6 (the app's battery request)
+    command = build_v2_command(0xFD, 0xA6, bytes([0x01]))
     from godox_mesh_bt.crypto import checksum
-    expected_crc = checksum(bytes.fromhex("FD01FFFFFFFFE5"))
-    assert command.hex().upper() == f"FD01FFFFFFFFE5{expected_crc:02X}"
+    expected_crc = checksum(bytes.fromhex("FD01FFFFFFFFA6"))
+    assert command.hex().upper() == f"FD01FFFFFFFFA6{expected_crc:02X}"
+    assert command.hex() == "fd01ffffffffa648"
 
 
 def test_parse_battery_power_response() -> None:

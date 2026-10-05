@@ -2,7 +2,7 @@
 
 A small disassembler for Telink's TC32 core (the ISA used by the LK8620 and
 other TLSR825x BLE-mesh SoCs). Written for the analysis in
-[../../docs/bt-chip-firmware.md](../../docs/bt-chip-firmware.md), because
+[../../docs/firmware/bt-chip.md](../../docs/firmware/bt-chip.md), because
 standard ARM Thumb disassemblers produce garbage on TC32 — the mnemonics and
 encodings differ (`tand` is `0x0000/0xffc0` where Thumb's AND is `0x4000`).
 

@@ -9,12 +9,12 @@
           "address": "Bluetooth device"
         },
         "data_description": {
-          "address": "The light Home Assistant will keep its Bluetooth Mesh proxy connection to. Other lights on the same mesh network are reached through it."
+          "address": "The light to set up. Home Assistant connects to the mesh through whichever of its lights is best reachable; this one is the fallback."
         }
       },
       "setup_method": {
         "title": "How is this light set up?",
-        "description": "Has this light already been provisioned?\n\nIf the light is factory reset and flashing, choose **Provision this light** to generate fresh keys here.\n\n**Use existing mesh keys** is for advanced users who provisioned with `godox-mesh provision` and have a `mesh_state.json` to paste.",
+        "description": "Has this light already been provisioned?\n\nIf the light is factory reset and flashing, choose **Provision this light** to generate fresh keys here.\n\n**Use existing mesh keys** is for advanced users who provisioned with `godox-mesh provision` and have a `mesh_state.json` to paste.\n\n**Add to an existing Godox mesh**, shown once you have set one up, provisions this light onto that network, sharing its connection.",
         "data": {
           "setup_method": "Setup method"
         }
@@ -26,7 +26,7 @@
           "mesh_state_json": "mesh_state.json contents"
         },
         "data_description": {
-          "mesh_state_json": "Must contain at least network_key and app_key. device_key, node_address, provisioner_address and iv_index are used when present."
+          "mesh_state_json": "Must contain at least network_key and app_key. device_key, node_address, provisioner_address, iv_index and sequence_number are used when present; the sequence number is raised to at least 300000."
         }
       },
       "provision": {
@@ -44,19 +44,41 @@
         }
       },
       "settings": {
-        "title": "Reading this light's state",
+        "title": "Settings for this light",
         "description": "Choose how Home Assistant reads **{name}**.{note}",
-        "data": {
-          "readback": "Show the light's actual state",
-          "poll_cct": "Include colour temperature",
-          "poll_brightness": "Include brightness",
-          "poll_interval": "Poll interval (seconds)"
-        },
-        "data_description": {
-          "readback": "Poll the light and show what it is really doing instead of what was last sent. Also adds a battery sensor on battery-powered lights.",
-          "poll_cct": "Leave on unless the colour temperature shown does not match your light -- a few report a stale value after a change made on the light's own dial.",
-          "poll_brightness": "Leave on unless the brightness shown does not match your light -- turn off to keep the brightness you set instead of the light's reported level.",
-          "poll_interval": "How often to ask the light for its state, in seconds."
+        "sections": {
+          "switching": {
+            "name": "Switching off and on",
+            "description": "How Home Assistant switches this light off, and back on.",
+            "data": {
+              "power_commands": "How to switch off",
+              "power_on_first": "Also send power-on when turning on from off"
+            },
+            "data_description": {
+              "power_commands": "**0 % brightness**: off sets the light to 0 %, and on returns it to the last brightness. On a light that reports its brightness, readback sees it go off and on -- including from the light's own brightness control, on the models that report a change made there. Not every model reports its state. **Power command**: the light's own on/off, as the Godox app uses. No light reports that state, so switching it at the light is not seen, and on many models a light switched off this way comes back on after a power cut. Where the model's firmware is known to start up on, Home Assistant shows such a light on again when it answers after being unavailable; that needs at least one reading (state or battery) on, since a light with none is never marked unavailable. Elsewhere it keeps showing it off.",
+              "power_on_first": "Only for 0 % brightness. Turn on with the power command too, then the brightness, to bring back a light that was switched off with the power command elsewhere -- by the Godox app, an earlier version of this integration, or the light's power button."
+            }
+          },
+          "reading": {
+            "name": "Reading the light",
+            "data": {
+              "readback": "Read the light's state",
+              "poll_interval": "Poll interval (seconds)",
+              "poll_brightness": "Include brightness",
+              "poll_cct": "Include colour temperature",
+              "read_battery": "Read the battery",
+              "battery_interval": "Battery interval (seconds)"
+            },
+            "data_description": {
+              "readback": "Poll the light and show what it reports instead of what was last sent: brightness, colour temperature and, on models that report it, the running effect. What a light reports depends on its model, and some report nothing; in colour modes and newer-frame effects it shows what was last sent, and in gel mode only the brightness may be read.",
+              "poll_interval": "How often to ask the light for its state, in seconds.",
+              "poll_brightness": "Leave on unless the brightness shown does not match your light -- turn off to keep the brightness you set instead of the light's reported level.",
+              "poll_cct": "Leave on unless the colour temperature shown does not match your light -- some do not report a change made on the light's own dial, and keep showing an older or fixed value.",
+              "read_battery": "Show the battery charge, read from the light's battery record, which the light keeps up to date itself on the battery models whose firmware has been examined. So far it has only been read from mains lights, which report 100 %; a changing charge on a battery light is untested.",
+              "battery_interval": "How often to ask for the battery charge, in seconds."
+            },
+            "description": "What Home Assistant reads from the light, and how often. Availability — marking the light unavailable when it stops answering — works only when at least one of these readings is on."
+          }
         }
       },
       "join_existing": {
@@ -82,12 +104,11 @@
     },
     "error": {
       "invalid_mesh_state": "That is not valid mesh state. It must be JSON containing at least network_key and app_key, each 32 hexadecimal characters.",
-      "provision_failed": "Provisioning failed. Check the light is in pairing mode and flashing, and that nothing else is connected to it — close the Godox app — then try again.",
-      "cannot_connect": "Failed to connect",
-      "unknown": "Unexpected error"
+      "provision_failed": "Provisioning failed. Check the light is in pairing mode and flashing, and that nothing else is connected to it — close the Godox app — then try again."
     },
     "abort": {
       "already_configured": "Device is already configured",
+      "already_in_progress": "Setup for this light is already in progress.",
       "no_devices_found": "No connectable Bluetooth devices found",
       "not_connectable": "This light was only seen by a Bluetooth adapter that cannot make connections. It needs a connectable adapter or proxy in range.",
       "added_to_existing": "The light was added to your existing Godox mesh.",
@@ -101,17 +122,41 @@
         "provision": "Provision this light",
         "join_existing": "Add to an existing Godox mesh"
       }
+    },
+    "off_method": {
+      "options": {
+        "brightness": "0 % brightness",
+        "power": "Power command (as the Godox app)"
+      }
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Godox mesh network",
-        "description": "Add or remove lights on this mesh network. All of them are controlled through the single proxy connection to the light you set up first.",
+        "description": "Add, configure, reprovision or remove the lights on this mesh network. All of them share one Bluetooth connection, through whichever light is best reachable.",
         "menu_options": {
           "provision_node": "Provision a new light onto this network",
           "change_model": "Configure a light",
+          "reprovision_node": "Reprovision a factory-reset light",
           "remove_node": "Remove a light"
+        }
+      },
+      "reprovision_node": {
+        "title": "Reprovision a light",
+        "description": "Pick the light that was factory reset. It goes back onto this network at its old address, so it keeps its name, settings and entities.",
+        "data": {
+          "nodes": "Light"
+        }
+      },
+      "reprovision_device": {
+        "title": "Reprovision {name}",
+        "description": "Put **{name}** into pairing mode first, the same way as pairing it with the Godox app. It will be provisioned with this network's keys at its old address, {node_address}.",
+        "data": {
+          "address": "Light in pairing mode"
+        },
+        "data_description": {
+          "address": "Only lights advertising as unprovisioned are listed. The light's own address is picked when it is advertising."
         }
       },
       "remove_node": {
@@ -161,33 +206,62 @@
         }
       },
       "node_settings": {
-        "title": "Reading this light's state",
+        "title": "Settings for this light",
         "description": "Choose how Home Assistant reads **{name}**.{note}",
-        "data": {
-          "readback": "Show the light's actual state",
-          "poll_cct": "Include colour temperature",
-          "poll_brightness": "Include brightness",
-          "poll_interval": "Poll interval (seconds)",
-          "use_xy": "Use CIE xy instead of hue and saturation"
-        },
-        "data_description": {
-          "readback": "Poll the light and show what it is really doing instead of what was last sent. Also adds a battery sensor on battery-powered lights.",
-          "poll_cct": "Leave on unless the colour temperature shown does not match your light -- a few report a stale value after a change made on the light's own dial.",
-          "poll_brightness": "Leave on unless the brightness shown does not match your light -- turn off to keep the brightness you set instead of the light's reported level.",
-          "poll_interval": "How often to ask the light for its state, in seconds.",
-          "use_xy": "For colour-meter workflows. Replaces the hue/saturation and direct-channel controls with x and y sliders. Only for models that accept the xy command."
+        "sections": {
+          "switching": {
+            "name": "Switching off and on",
+            "description": "How Home Assistant switches this light off, and back on.",
+            "data": {
+              "power_commands": "How to switch off",
+              "power_on_first": "Also send power-on when turning on from off"
+            },
+            "data_description": {
+              "power_commands": "**0 % brightness**: off sets the light to 0 %, and on returns it to the last brightness. On a light that reports its brightness, readback sees it go off and on -- including from the light's own brightness control, on the models that report a change made there. Not every model reports its state. **Power command**: the light's own on/off, as the Godox app uses. No light reports that state, so switching it at the light is not seen, and on many models a light switched off this way comes back on after a power cut. Where the model's firmware is known to start up on, Home Assistant shows such a light on again when it answers after being unavailable; that needs at least one reading (state or battery) on, since a light with none is never marked unavailable. Elsewhere it keeps showing it off.",
+              "power_on_first": "Only for 0 % brightness. Turn on with the power command too, then the brightness, to bring back a light that was switched off with the power command elsewhere -- by the Godox app, an earlier version of this integration, or the light's power button."
+            }
+          },
+          "reading": {
+            "name": "Reading the light",
+            "data": {
+              "readback": "Read the light's state",
+              "poll_interval": "Poll interval (seconds)",
+              "poll_brightness": "Include brightness",
+              "poll_cct": "Include colour temperature",
+              "read_battery": "Read the battery",
+              "battery_interval": "Battery interval (seconds)"
+            },
+            "data_description": {
+              "readback": "Poll the light and show what it reports instead of what was last sent: brightness, colour temperature and, on models that report it, the running effect. What a light reports depends on its model, and some report nothing; in colour modes and newer-frame effects it shows what was last sent, and in gel mode only the brightness may be read.",
+              "poll_interval": "How often to ask the light for its state, in seconds.",
+              "poll_brightness": "Leave on unless the brightness shown does not match your light -- turn off to keep the brightness you set instead of the light's reported level.",
+              "poll_cct": "Leave on unless the colour temperature shown does not match your light -- some do not report a change made on the light's own dial, and keep showing an older or fixed value.",
+              "read_battery": "Show the battery charge, read from the light's battery record, which the light keeps up to date itself on the battery models whose firmware has been examined. So far it has only been read from mains lights, which report 100 %; a changing charge on a battery light is untested.",
+              "battery_interval": "How often to ask for the battery charge, in seconds."
+            },
+            "description": "What Home Assistant reads from the light, and how often. Availability — marking the light unavailable when it stops answering — works only when at least one of these readings is on."
+          },
+          "colour": {
+            "name": "Colour controls",
+            "data": {
+              "use_xy": "Use CIE xy instead of hue and saturation"
+            },
+            "data_description": {
+              "use_xy": "For colour-meter workflows. Replaces the hue/saturation and direct-channel controls with x and y sliders. Only for models that accept the xy command."
+            }
+          }
         }
       }
     },
     "error": {
       "cannot_remove_all": "At least one light must remain. To remove the last one, delete the integration entry instead.",
-      "provision_failed": "Provisioning failed. Check the light is in pairing mode and flashing, then try again.",
-      "risk_not_acknowledged": "You must acknowledge the risk before flashing."
+      "provision_failed": "Provisioning failed. Check the light is in pairing mode and flashing, then try again."
     },
     "abort": {
-      "no_nodes": "There are no lights to remove.",
-      "no_unprovisioned_devices": "No lights in pairing mode found in range. Put the light into pairing mode — usually holding the Bluetooth button until it flashes, the same as pairing with the Godox app — then try again.",
-      "unknown_model": "Select the light's model first (Settings → the light → model), so Home Assistant knows which firmware applies."
+      "no_nodes": "There are no lights on this network.",
+      "not_loaded": "The mesh network is not connected yet: none of its lights is in range. Lights can be configured, but provisioning needs the connection; try again once a light is reachable.",
+      "reprovisioned": "The light is back on this network at its old address.",
+      "no_unprovisioned_devices": "No lights in pairing mode found in range. Put the light into pairing mode — usually holding the Bluetooth button until it flashes, the same as pairing with the Godox app — then try again."
     }
   },
   "entity": {
@@ -210,10 +284,23 @@
         "name": "Colour temperature range"
       },
       "color_chip": {
-        "name": "Gel"
+        "name": "Gel",
+        "state": {
+          "none": "None"
+        }
       },
       "control_mode": {
         "name": "Output mode"
+      },
+      "dimming_curve": {
+        "name": "Dimming curve",
+        "state": {
+          "unset": "Light's own curve",
+          "linear": "Linear",
+          "s_curve": "S-Curve",
+          "exponential": "Exponential",
+          "logarithmic": "Logarithmic"
+        }
       },
       "fan_mode": {
         "name": "Fan speed"

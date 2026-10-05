@@ -97,3 +97,9 @@ def no_device_resolver() -> Callable[[str], Any]:
         return None
 
     return resolver
+
+
+@pytest.fixture(autouse=True)
+def _short_config_status_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A mocked node never answers Config messages; do not wait a second for each."""
+    monkeypatch.setattr("godox_mesh_bt.config_session.STATUS_TIMEOUT", 0.01)

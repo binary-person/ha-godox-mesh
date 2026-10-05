@@ -93,8 +93,8 @@ async def test_controller_state_writer_replaces_file_persistence(tmp_path, mesh_
 async def test_send_v2_command_defaults_destination_to_node_address(mesh_state) -> None:
     controller, _ = connected_controller(mesh_state, state=mesh_state)
 
-    with patch("godox_mesh_bt.controller.pack_proxy_network_pdu") as pack:
-        pack.return_value = b"\x00pdu"
+    with patch("godox_mesh_bt.controller.pack_proxy_network_pdus") as pack:
+        pack.return_value = [b"\x00pdu"]
         await controller.send_v2_command(0xFE, 0xFF, bytes([0x00]))
 
     assert pack.call_args.kwargs["dst"] == 0x0002
@@ -104,8 +104,8 @@ async def test_send_v2_command_defaults_destination_to_node_address(mesh_state) 
 async def test_send_v2_command_routes_to_explicit_destination(mesh_state) -> None:
     controller, _ = connected_controller(mesh_state, state=mesh_state)
 
-    with patch("godox_mesh_bt.controller.pack_proxy_network_pdu") as pack:
-        pack.return_value = b"\x00pdu"
+    with patch("godox_mesh_bt.controller.pack_proxy_network_pdus") as pack:
+        pack.return_value = [b"\x00pdu"]
         await controller.send_v2_command(0xFE, 0xFF, bytes([0x00]), dst=0x0005)
 
     assert pack.call_args.kwargs["dst"] == 0x0005
@@ -167,7 +167,8 @@ async def test_config_session_uses_injected_client_factory(mesh_state) -> None:
     await session.run()
 
     assert seen == ["AA:BB:CC:DD:EE:FF"]
-    assert client.write_gatt_char.await_count == 2
+    # AppKey Add in two segments, then Model App Bind.
+    assert client.write_gatt_char.await_count == 3
 
 
 @pytest.mark.asyncio
@@ -186,7 +187,8 @@ async def test_config_session_targets_explicit_node(mesh_state) -> None:
     )
     await session.run()
 
-    assert session.final_state.sequence_number == mesh_state.sequence_number + 2
+    # One sequence number per PDU: two segments of AppKey Add, one bind.
+    assert session.final_state.sequence_number == mesh_state.sequence_number + 3
 
 
 @pytest.mark.asyncio

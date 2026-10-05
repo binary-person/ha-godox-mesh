@@ -27,8 +27,15 @@ Exchange flow
 
 On success, :meth:`ProvisioningSession.run` returns a :class:`~state.MeshState`
 with the provisioned network key, derived device key, and a placeholder
-app key (``"00" * 16``).  Call ``godox-mesh rebind`` to push the real app
-key via the Config Server path.
+app key (``"00" * 16``). **Replace the placeholder with a real application
+key** (``dataclasses.replace(state, app_key=...)``) before pushing it with
+:class:`~config_session.ConfigSession` (or ``godox-mesh rebind``): binding the
+placeholder would give the light an all-zero key. ``godox-mesh provision``
+does this replacement itself.
+
+A device whose Confirmation does not verify is refused with
+:class:`~provisioning_pdu.ProvisioningFailed` (Confirmation Failed, ``0x04``)
+before the network key is sent.
 
 Examples
 --------
@@ -86,6 +93,9 @@ from .provisioning_pdu import (
 from .state import MeshState
 
 logger = logging.getLogger(__name__)
+
+#: Provisioning error code: Confirmation Failed (Mesh Profile 5.4.1.9).
+CONFIRMATION_FAILED = 0x04
 
 
 class ProvisioningSession:
@@ -151,7 +161,8 @@ class ProvisioningSession:
         MeshState
             Populated state with ``network_key``, ``device_key`` (derived),
             placeholder ``app_key`` (``"00" * 16``), and ``sequence_number=1``.
-            Run ``godox-mesh rebind`` afterwards to push the real app key.
+            Replace the placeholder with a real key before pushing it with
+            :class:`~config_session.ConfigSession` or ``godox-mesh rebind``.
 
         Raises
         ------
@@ -251,7 +262,10 @@ class ProvisioningSession:
         # Verify device confirmation
         dev_conf_check = compute_confirmation_value(ecdh_secret, conf_salt, dev_random)
         if dev_conf_check != dev_confirmation:
-            logger.warning("provisioning: device confirmation MISMATCH — proceeding anyway")
+            # Mesh Profile 5.4.2.4: abort. A device that cannot confirm does
+            # not hold the shared secret, and the next PDU carries the keys.
+            logger.error("provisioning: device confirmation does not verify; aborting")
+            raise ProvisioningFailed(CONFIRMATION_FAILED)
 
         # Step 5: Derive keys + send Data
         prov_salt = compute_provision_salt(conf_salt, prov_random, dev_random)

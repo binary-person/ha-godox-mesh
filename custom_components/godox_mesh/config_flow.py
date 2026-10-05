@@ -27,9 +27,11 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 
 from .ble import HomeAssistantBleakClient
+from .entry_options import nodes_from_entry, options_without
 from .capabilities import (
     GodoxCapabilities,
     capabilities_for_radio_id,
@@ -46,13 +48,21 @@ from .const import (
     CONF_MAC,
     CONF_NODES,
     CONF_POLL_BRIGHTNESS,
+    CONF_POWER_COMMANDS,
+    CONF_POWER_ON_FIRST,
     CONF_POLL_CCT,
     CONF_POLL_INTERVAL,
+    CONF_BATTERY_INTERVAL,
+    CONF_READ_BATTERY,
     CONF_RADIO_ID,
+    CONF_RETIRED_ADDRESSES,
     CONF_READBACK,
     CONF_USE_XY,
     DEFAULT_NODE_ADDRESS,
     DEFAULT_POLL_INTERVAL,
+    DEFAULT_BATTERY_INTERVAL,
+    MAX_BATTERY_INTERVAL,
+    MIN_BATTERY_INTERVAL,
     DEFAULT_PROVISIONER_ADDRESS,
     DISCOVERY_MODEL_WAIT_SECONDS,
     DOMAIN,
@@ -134,6 +144,8 @@ def _detected_radio_id(service_info: BluetoothServiceInfoBleak | None) -> str | 
     return radio_id if radio_id in known_models() else None
 
 
+# The model step's text names the range an unset model gets.
+# derives-from: custom_components/godox_mesh/capabilities.py::DEFAULT_CAPABILITIES @791d2bc418
 def _model_form_fields(suggested: str | None) -> dict:
     """Schema for the model picker, pre-filling a detected model when there is one.
 
@@ -160,6 +172,122 @@ def _model_detection_note(detected: str | None) -> str:
     return ""
 
 
+#: Form sections of the per-light settings, in display order.
+SECTION_POWER = "switching"
+SECTION_READBACK = "reading"
+SECTION_COLOUR = "colour"
+
+OFF_BY_BRIGHTNESS = "brightness"
+OFF_BY_POWER = "power"
+
+
+# The settings text in strings.json (and translations/en.json) restates
+# conclusions, and JSON strings cannot carry markers (hassfest), so each helper
+# below that renders a group of fields carries the markers for the text shown
+# with those fields.
+
+
+# ``power_commands`` / ``off_method``: off as 0 % is visible to a poll on a light
+# that reports brightness (PW-07, RB-11), panel changes only on some families
+# (ST-09); power is in no record (RB-10, ST-09); FE 01 is not saved, so on many
+# models the light comes back on after a power cut (ST-05), and where the
+# firmware boots on it is shown on again when it returns from unavailable,
+# which needs a reading on (_availability_changed).
+# derives-from: custom_components/godox_mesh/light.py::GodoxLight._availability_changed @df7601e136
+# derives-from: PW-07 @285f8b8b60
+# derives-from: RB-10 @f671c98ed2
+# derives-from: RB-11 @f2ffe05ab7
+# derives-from: ST-09 @bd6bfb9617
+# derives-from: ST-05 @a965c71b40
+def _switching_fields(*, power_commands: bool, power_on_first: bool) -> dict[Any, Any]:
+    """The *Switching off and on* section: how off is sent, and power-on first."""
+    return {
+        vol.Required(
+            CONF_POWER_COMMANDS,
+            default=OFF_BY_POWER if power_commands else OFF_BY_BRIGHTNESS,
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[OFF_BY_BRIGHTNESS, OFF_BY_POWER],
+                translation_key="off_method",
+                mode=selector.SelectSelectorMode.LIST,
+            )
+        ),
+        vol.Required(CONF_POWER_ON_FIRST, default=power_on_first): bool,
+    }
+
+
+# ``readback``: brightness, colour temperature and the older-frame effect are
+# read (FX-05); colour, gel and newer-frame effect records are not decoded,
+# only the gel echo's brightness is taken (ST-08, RB-15); what a light writes
+# depends on its family, and some write nothing (ST-09, RB-12). The section's
+# text says availability needs a reading on (GodoxRuntimeData.note_poll).
+# derives-from: custom_components/godox_mesh/models.py::GodoxRuntimeData.note_poll @26c053e4e9
+# derives-from: RB-15 @04e611381f
+# ``poll_cct``: some lights' record does not follow a panel colour-temperature
+# change -- stale or constant (RB-16).
+# derives-from: FX-05 @9cdb501975
+# derives-from: ST-08 @985732b5ab
+# derives-from: ST-09 @bd6bfb9617
+# derives-from: RB-12 @b8b0a99040
+# derives-from: RB-16 @678520a107
+def _reading_fields(
+    caps: GodoxCapabilities,
+    *,
+    readback: bool,
+    poll_interval: int,
+    poll_brightness: bool,
+    poll_cct: bool,
+) -> dict[Any, Any]:
+    """The state-reading fields of *Reading the light*."""
+    reading: dict[Any, Any] = {
+        vol.Required(CONF_READBACK, default=readback): bool,
+        vol.Required(
+            CONF_POLL_INTERVAL,
+            default=poll_interval,
+            description={"suggested_value": poll_interval},
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=MIN_POLL_INTERVAL,
+                max=MAX_POLL_INTERVAL,
+                step=1,
+                unit_of_measurement="s",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+        vol.Required(CONF_POLL_BRIGHTNESS, default=poll_brightness): bool,
+    }
+    if caps.supports_cct:
+        reading[vol.Required(CONF_POLL_CCT, default=poll_cct)] = bool
+    return reading
+
+
+# ``read_battery``: the light writes its battery record itself on the battery
+# models whose firmware was read (ST-08); it has only been read from mains
+# lights, which answer the chip's boot record, 100 % (the live records).
+# derives-from: ST-08 @985732b5ab
+# derives-from: docs/live/sl60iibi.md#the-records @eb24704de8
+def _battery_fields(*, read_battery: bool, battery_interval: int) -> dict[Any, Any]:
+    """The battery fields of *Reading the light*, for a model with a battery."""
+    return {
+        vol.Required(CONF_READ_BATTERY, default=read_battery): bool,
+        vol.Required(
+            CONF_BATTERY_INTERVAL,
+            default=battery_interval,
+            description={"suggested_value": battery_interval},
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=MIN_BATTERY_INTERVAL,
+                max=MAX_BATTERY_INTERVAL,
+                step=1,
+                unit_of_measurement="s",
+                mode=selector.NumberSelectorMode.BOX,
+            )
+        ),
+    }
+
+
+# The colour section's text says x/y replaces hue/saturation and channels.
+# derives-from: custom_components/godox_mesh/capabilities.py::GodoxCapabilities.color_modes_for @b361fc423e
 def _light_settings_fields(
     caps: GodoxCapabilities,
     *,
@@ -168,49 +296,71 @@ def _light_settings_fields(
     poll_brightness: bool,
     poll_interval: int,
     use_xy: bool | None = None,
+    power_commands: bool = False,
+    power_on_first: bool = False,
+    read_battery: bool = True,
+    battery_interval: int = DEFAULT_BATTERY_INTERVAL,
 ) -> dict:
-    """Schema for the per-light readback/polling settings.
+    """Schema for the per-light settings, in three sections.
 
-    ``poll_cct`` is offered only for colour-temperature models; ``use_xy`` only
-    when ``use_xy`` is not ``None`` and the model supports it (post-setup, where
-    the model is known). Brightness applies to every light, so its toggle is
-    always offered. Defaults pre-fill the rendered form: bool fields via
-    ``default=``, the number field via ``suggested_value``.
+    *Switching off and on* says how off is sent and whether a turn-on also sends
+    power-on; *Reading the light's state* holds readback and what it includes;
+    *Colour controls* appears only where a model has a choice (CIE xy, after
+    setup). Colour-temperature polling is offered only for colour-temperature
+    models. Defaults pre-fill the rendered form.
     """
-    fields: dict[Any, Any] = {
-        vol.Required(CONF_READBACK, default=readback): bool,
-        vol.Required(CONF_POLL_BRIGHTNESS, default=poll_brightness): bool,
-    }
-    if caps.supports_cct:
-        fields[vol.Required(CONF_POLL_CCT, default=poll_cct)] = bool
-    fields[
-        vol.Required(
-            CONF_POLL_INTERVAL,
-            default=poll_interval,
-            description={"suggested_value": poll_interval},
-        )
-    ] = selector.NumberSelector(
-        selector.NumberSelectorConfig(
-            min=MIN_POLL_INTERVAL,
-            max=MAX_POLL_INTERVAL,
-            step=1,
-            unit_of_measurement="s",
-            mode=selector.NumberSelectorMode.BOX,
-        )
+    switching = _switching_fields(
+        power_commands=power_commands, power_on_first=power_on_first
     )
+    reading = _reading_fields(
+        caps,
+        readback=readback,
+        poll_interval=poll_interval,
+        poll_brightness=poll_brightness,
+        poll_cct=poll_cct,
+    )
+    if caps.has_battery:
+        reading.update(
+            _battery_fields(read_battery=read_battery, battery_interval=battery_interval)
+        )
+    fields: dict[Any, Any] = {
+        vol.Optional(SECTION_POWER, default={}): section(vol.Schema(switching), {"collapsed": False}),
+        vol.Optional(SECTION_READBACK, default={}): section(vol.Schema(reading), {"collapsed": False}),
+    }
     if use_xy is not None and caps.supports_xy:
-        fields[vol.Required(CONF_USE_XY, default=use_xy)] = bool
+        fields[vol.Optional(SECTION_COLOUR, default={})] = section(
+            vol.Schema({vol.Required(CONF_USE_XY, default=use_xy): bool}),
+            {"collapsed": True},
+        )
     return fields
 
 
 def _light_settings_from_input(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Extract the per-light settings a step's form submitted, for a node dict."""
+    """Flatten a settings form's sections into the node's stored keys."""
+    flat: dict[str, Any] = {}
+    for key, value in user_input.items():
+        if isinstance(value, dict):
+            flat.update(value)
+        else:
+            flat[key] = value
     settings: dict[str, Any] = {}
-    for key in (CONF_READBACK, CONF_POLL_CCT, CONF_POLL_BRIGHTNESS, CONF_USE_XY):
-        if key in user_input:
-            settings[key] = bool(user_input[key])
-    if CONF_POLL_INTERVAL in user_input:
-        settings[CONF_POLL_INTERVAL] = int(user_input[CONF_POLL_INTERVAL])
+    for key in (
+        CONF_READBACK,
+        CONF_POLL_CCT,
+        CONF_POLL_BRIGHTNESS,
+        CONF_USE_XY,
+        CONF_POWER_ON_FIRST,
+        CONF_READ_BATTERY,
+    ):
+        if key in flat:
+            settings[key] = bool(flat[key])
+    if CONF_POWER_COMMANDS in flat:
+        value = flat[CONF_POWER_COMMANDS]
+        settings[CONF_POWER_COMMANDS] = value == OFF_BY_POWER if isinstance(value, str) else bool(value)
+    if CONF_POLL_INTERVAL in flat:
+        settings[CONF_POLL_INTERVAL] = int(flat[CONF_POLL_INTERVAL])
+    if CONF_BATTERY_INTERVAL in flat:
+        settings[CONF_BATTERY_INTERVAL] = int(flat[CONF_BATTERY_INTERVAL])
     return settings
 
 
@@ -274,6 +424,7 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Godox Bluetooth Mesh."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -392,6 +543,8 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
             _LOGGER.debug("no model-carrying advert for %s: %s", service_info.address, err)
             return service_info
 
+    # The address field's text says how the gateway is chosen.
+    # derives-from: custom_components/godox_mesh/gateway.py::async_select_gateway @b838985e92
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -595,8 +748,7 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             entry = self._mesh_by_id(user_input.get("mesh")) or meshes[0]
             self._join_entry_id = entry.entry_id
-            nodes = list(entry.options.get(CONF_NODES, []))
-            node_address = _next_free_node_address(_occupied_addresses(nodes))
+            node_address = _next_free_node_address(_occupied_addresses(entry))
             name = self._title or self._address or ""
             try:
                 device_key, num_elements = await entry.runtime_data.link.async_provision_node(
@@ -813,14 +965,17 @@ class GodoxOptionsFlow(OptionsFlow):
 
     def __init__(self) -> None:
         """Initialize the options flow."""
-        self._flash_node: int | None = None
         #: Carried between the provision step and the model step that follows it.
         self._pending_provision: dict[str, Any] | None = None
         #: The node whose model the change-model step is editing.
         self._model_node_address: int | None = None
         #: The model picked on a model step, carried to the node-settings step.
         self._pending_radio_id: str | None = None
+        #: The node the reprovision flow is putting back into its slot.
+        self._reprovision_address: int | None = None
 
+    # The menu's text says how the gateway is chosen.
+    # derives-from: custom_components/godox_mesh/gateway.py::async_select_gateway @b838985e92
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -830,6 +985,7 @@ class GodoxOptionsFlow(OptionsFlow):
             menu_options=[
                 "provision_node",
                 "change_model",
+                "reprovision_node",
                 "remove_node",
             ],
         )
@@ -843,23 +999,28 @@ class GodoxOptionsFlow(OptionsFlow):
         the next step so the name and colour-temperature range come out right,
         rather than asking for a name up front and dropping the model.
         """
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
         errors: dict[str, str] = {}
-        nodes = list(self.config_entry.options.get(CONF_NODES, []))
-        taken = _occupied_addresses(nodes)
+        taken = _occupied_addresses(self.config_entry)
 
-        # The entry's own primary light is excluded: it is already a node here,
-        # and offering it for provisioning is nonsense. Additional provisioned
-        # nodes store only a unicast int, not a MAC, so they can't be excluded
-        # by address -- but a provisioned light advertises the proxy service,
-        # not the provisioning service filtered on below, so it won't appear.
-        already_here = self.config_entry.data.get(CONF_ADDRESS)
+        # Every light already on this entry is excluded. A provisioned light
+        # advertises the proxy service rather than the provisioning service
+        # filtered on below, but Home Assistant merges the service UUIDs it has
+        # seen from an address, so a light provisioned moments ago still lists
+        # the provisioning service.
+        already_here = {self.config_entry.data.get(CONF_ADDRESS)} | {
+            node[CONF_MAC]
+            for node in self.config_entry.options.get(CONF_NODES, [])
+            if node.get(CONF_MAC)
+        }
         candidates = {
             service_info.address: service_info
             for service_info in async_discovered_service_info(
                 self.hass, connectable=True
             )
             if MESH_PROVISIONING_SERVICE_UUID in service_info.service_uuids
-            and service_info.address != already_here
+            and service_info.address not in already_here
         }
         if not candidates:
             return self.async_abort(reason="no_unprovisioned_devices")
@@ -950,7 +1111,7 @@ class GodoxOptionsFlow(OptionsFlow):
                 **settings,
             }
         )
-        return self.async_create_entry(data={CONF_NODES: nodes})
+        return self.async_create_entry(data={**self.config_entry.options, CONF_NODES: nodes})
 
     async def async_step_node_settings(
         self, user_input: dict[str, Any] | None = None
@@ -977,12 +1138,18 @@ class GodoxOptionsFlow(OptionsFlow):
                 poll_brightness = caps.poll_brightness_default
                 poll_interval = DEFAULT_POLL_INTERVAL
                 use_xy: bool | None = None
+                power_commands = False
+                power_on_first = False
+                read_battery = True
+                battery_interval = DEFAULT_BATTERY_INTERVAL
             else:
                 node = self._model_node()
+                # From the stored options, not the runtime data: the entry may
+                # be retrying setup, with no runtime data, and still configurable.
                 current = next(
                     (
                         n
-                        for n in self.config_entry.runtime_data.nodes
+                        for n in nodes_from_entry(self.config_entry)
                         if n.address == self._model_node_address
                     ),
                     None,
@@ -994,6 +1161,12 @@ class GodoxOptionsFlow(OptionsFlow):
                     current.poll_brightness
                     if current
                     else caps.poll_brightness_default
+                )
+                power_commands = current.power_commands if current else False
+                power_on_first = current.power_on_first if current else False
+                read_battery = current.read_battery if current else True
+                battery_interval = (
+                    current.battery_interval if current else DEFAULT_BATTERY_INTERVAL
                 )
                 poll_interval = (
                     current.poll_interval if current else DEFAULT_POLL_INTERVAL
@@ -1013,6 +1186,10 @@ class GodoxOptionsFlow(OptionsFlow):
                         poll_brightness=poll_brightness,
                         poll_interval=poll_interval,
                         use_xy=use_xy,
+                        power_commands=power_commands,
+                        power_on_first=power_on_first,
+                        read_battery=read_battery,
+                        battery_interval=battery_interval,
                     )
                 ),
                 description_placeholders={"name": name, "note": _model_note(caps)},
@@ -1092,7 +1269,129 @@ class GodoxOptionsFlow(OptionsFlow):
         )
         node[CONF_RADIO_ID] = radio_id
         node.update(settings)
-        return self.async_create_entry(data={CONF_NODES: nodes})
+        return self.async_create_entry(data={**self.config_entry.options, CONF_NODES: nodes})
+
+    async def async_step_reprovision_node(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick a factory-reset light to put back into its slot on this mesh."""
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        nodes = list(self.config_entry.options.get(CONF_NODES, []))
+        if not nodes:
+            return self.async_abort(reason="no_nodes")
+        if len(nodes) == 1:
+            self._reprovision_address = nodes[0][CONF_NODE_ADDRESS]
+            return await self.async_step_reprovision_device()
+        if user_input is not None:
+            self._reprovision_address = int(user_input[CONF_NODES])
+            return await self.async_step_reprovision_device()
+        return self.async_show_form(
+            step_id="reprovision_node",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_NODES): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            mode=selector.SelectSelectorMode.LIST,
+                            options=[
+                                selector.SelectOptionDict(
+                                    value=str(node[CONF_NODE_ADDRESS]),
+                                    label=(
+                                        f"{node[CONF_NAME]} "
+                                        f"(0x{node[CONF_NODE_ADDRESS]:04X})"
+                                    ),
+                                )
+                                for node in nodes
+                            ],
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def async_step_reprovision_device(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Provision the reset light at its old address with this mesh's keys.
+
+        The unicast address is what entity and device ids are built from, so
+        keeping it keeps the light's entities, name and settings. Only the
+        device key is new: provisioning generates it, and the old one died with
+        the reset. The primary light keeps its device key in the entry's mesh
+        data rather than in its node, so that is where it is replaced.
+        """
+        node_address = self._reprovision_address
+        assert node_address is not None
+        nodes = list(self.config_entry.options.get(CONF_NODES, []))
+        node = next(n for n in nodes if n[CONF_NODE_ADDRESS] == node_address)
+        mesh = dict(self.config_entry.data[CONF_MESH])
+        is_primary = node_address == mesh.get("node_address")
+        known_mac = (
+            self.config_entry.data.get(CONF_ADDRESS) if is_primary else node.get(CONF_MAC)
+        )
+        candidates = {
+            service_info.address: service_info
+            for service_info in async_discovered_service_info(
+                self.hass, connectable=True
+            )
+            if MESH_PROVISIONING_SERVICE_UUID in service_info.service_uuids
+        }
+        if not candidates:
+            return self.async_abort(reason="no_unprovisioned_devices")
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            target = user_input[CONF_ADDRESS]
+            link = self.config_entry.runtime_data.link
+            try:
+                device_key, num_elements = await link.async_provision_node(
+                    target, node_address, node[CONF_NAME]
+                )
+            except Exception as err:  # noqa: BLE001 - surfaced to the user
+                _LOGGER.warning(
+                    "reprovisioning %s as 0x%04x failed: %s", target, node_address, err
+                )
+                errors["base"] = "provision_failed"
+            else:
+                node[CONF_NUM_ELEMENTS] = num_elements
+                options = {**self.config_entry.options, CONF_NODES: nodes}
+                if is_primary:
+                    # Data and options in one update, so the entry reloads once.
+                    mesh["device_key"] = device_key
+                    mesh["device_address"] = target
+                    self.hass.config_entries.async_update_entry(
+                        self.config_entry,
+                        data={
+                            **self.config_entry.data,
+                            CONF_ADDRESS: target,
+                            CONF_MESH: mesh,
+                        },
+                        options=options,
+                    )
+                    return self.async_abort(reason="reprovisioned")
+                node[CONF_DEVICE_KEY] = device_key
+                node[CONF_MAC] = target
+                return self.async_create_entry(data=options)
+
+        default = known_mac if known_mac in candidates else next(iter(candidates))
+        return self.async_show_form(
+            step_id="reprovision_device",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ADDRESS, default=default): vol.In(
+                        {
+                            info.address: f"{_model_name(info)} ({info.address})"
+                            for info in candidates.values()
+                        }
+                    ),
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                "name": node[CONF_NAME],
+                "node_address": f"0x{node_address:04X}",
+            },
+        )
 
     async def async_step_remove_node(
         self, user_input: dict[str, Any] | None = None
@@ -1111,7 +1410,12 @@ class GodoxOptionsFlow(OptionsFlow):
                 # Deleting the integration is the way to remove the last one.
                 errors[CONF_NODES] = "cannot_remove_all"
             else:
-                return self.async_create_entry(data={CONF_NODES: remaining})
+                removed_nodes = [
+                    node for node in nodes if node[CONF_NODE_ADDRESS] in removed
+                ]
+                return self.async_create_entry(
+                    data=options_without(self.config_entry, removed_nodes, remaining)
+                )
 
         if not nodes:
             return self.async_abort(reason="no_nodes")
@@ -1142,17 +1446,22 @@ class GodoxOptionsFlow(OptionsFlow):
         )
 
 
-def _occupied_addresses(nodes: list[dict[str, Any]]) -> set[int]:
-    """Every unicast address the configured nodes occupy, elements included.
+def _occupied_addresses(entry: ConfigEntry) -> set[int]:
+    """Every unicast address the mesh of *entry* may be using, elements included.
 
     A node holds one address per element, and only its *primary* address is
     stored as the node address -- so a set of node addresses alone understates
     what is taken, and a new light can land on an existing light's element.
     Each node's element count comes from its own Provisioning Capabilities PDU
-    where it is known, falling back to ``ELEMENTS_PER_NODE``.
+    where it is known, falling back to ``ELEMENTS_PER_NODE``. The provisioner's
+    own address and the addresses of lights removed from Home Assistant, which
+    stay on the mesh, are taken too.
     """
-    taken: set[int] = set()
-    for node in nodes:
+    taken: set[int] = {
+        entry.data[CONF_MESH].get("provisioner_address", DEFAULT_PROVISIONER_ADDRESS)
+    }
+    taken.update(entry.options.get(CONF_RETIRED_ADDRESSES, []))
+    for node in entry.options.get(CONF_NODES, []):
         primary = node[CONF_NODE_ADDRESS]
         count = node.get(CONF_NUM_ELEMENTS) or ELEMENTS_PER_NODE
         taken.update(range(primary, primary + max(1, count)))

@@ -13,6 +13,10 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    env:
+      # .python-version pins 3.14 for local work; without this every leg would
+      # run on it whatever the matrix says.
+      UV_PYTHON: ${{ matrix.python-version }}
 
     steps:
       - uses: actions/checkout@v4
@@ -20,13 +24,16 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v4
         with:
-          version: "latest"
+          version: "0.11.23"
 
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: uv sync --all-extras --dev
+
+      - name: Show the interpreter in use
+        run: uv run python -V
 
       - name: Run tests
         run: uv run pytest --tb=short -q
@@ -44,7 +51,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v4
         with:
-          version: "latest"
+          version: "0.11.23"
 
       - name: Build
         run: uv build

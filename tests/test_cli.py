@@ -454,8 +454,32 @@ async def test_get_controller_saves_effective_mesh_override_on_sequence_advance(
     controller._advance_state()
     saved_state = MeshState.load(state_path)
 
-    assert saved_state.node_address == 0x0002
+    # An override is for this run only: the file keeps its own addressing, and
+    # only the sequence number the run used is saved back.
+    assert controller.state.node_address == 0x0002
+    assert saved_state.node_address == 0xC000
     assert saved_state.sequence_number == 100045
+
+
+@pytest.mark.asyncio
+async def test_a_lower_sequence_override_never_rewinds_the_file(tmp_path: Path) -> None:
+    from godox_mesh_bt.cli import _get_controller
+
+    state_path = _minimal_mesh_state(tmp_path, sequence_number=5000, num_elements=3)
+    args = argparse.Namespace(
+        device="device-id", state=str(state_path), network_key=None, app_key=None,
+        provisioner_address=None, node_address=None, sequence_number=10, iv_index=None,
+    )
+
+    async def fake_scan(*, timeout: float) -> list[DiscoveredDevice]:
+        return []
+
+    controller = await _get_controller(args, fake_scan)
+    assert controller.state.sequence_number == 10
+    controller._advance_state()
+    saved = MeshState.load(state_path)
+    assert saved.sequence_number == 5000
+    assert saved.num_elements == 3
 
 
 @pytest.mark.asyncio
@@ -851,6 +875,7 @@ def test_rebind_cli_delegates_to_controller(
             self.state = MeshState.load(state_path)
 
         async def __aenter__(self) -> "FakeController":
+            calls.append("connect")
             return self
 
         async def __aexit__(self, *a: Any) -> None:
@@ -864,6 +889,8 @@ def test_rebind_cli_delegates_to_controller(
     exit_code = main(["rebind", "--device", "test-device", "--state", str(state_path)])
 
     assert exit_code == 0
+    # rebind opens its own connection; a second, outer connection would hold
+    # the proxy link and make the light stop advertising.
     assert calls == ["rebind"]
 
 
@@ -873,8 +900,7 @@ def test_rebind_controller_raises_without_device_key(tmp_path: Path) -> None:
 
     state_path = _minimal_mesh_state(tmp_path)  # no device_key
 
-    controller = GodoxController.__new__(GodoxController)
-    controller.state = MeshState.load(state_path)
+    controller = GodoxController("AA:BB", state_path)
 
     with pytest.raises(ValueError, match="device_key"):
         asyncio.run(controller.rebind())
@@ -1031,3 +1057,123 @@ async def test_get_controller_saves_device_address_to_state_after_scan(
     assert controller.address == "DISCOVERED-DEVICE-ID"
     saved = MeshState.load(state_path)
     assert saved.device_address == "DISCOVERED-DEVICE-ID"
+
+
+def test_set_with_nothing_to_set_is_an_error(tmp_path: Path, capsys) -> None:
+    state_path = _minimal_mesh_state(tmp_path)
+    assert main(["set", "--device", "AA:BB", "--state", str(state_path), "--dry-run"]) == 2
+    assert "brightness" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("brightness", ["100.9", "-0.5"])
+def test_set_refuses_brightness_that_truncates_into_range(brightness: str, capsys) -> None:
+    assert main(["set", "--device", "AA:BB", "--brightness", brightness]) == 2
+
+
+def test_provision_refuses_to_overwrite_existing_state(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    output = _minimal_mesh_state(tmp_path)
+    before = output.read_text()
+    ran: list[bool] = []
+
+    class Session(FakeProvisioningSession):
+        async def run(self) -> MeshState:
+            ran.append(True)
+            return await super().run()
+
+    monkeypatch.setattr("godox_mesh_bt.cli.ProvisioningSession", Session)
+    assert main(["provision", "--address", "AA:BB", "--output", str(output)]) == 2
+    assert not ran
+    assert output.read_text() == before
+    assert "--force" in capsys.readouterr().err
+
+
+def test_provision_force_overwrites(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    output = _minimal_mesh_state(tmp_path)
+    monkeypatch.setattr("godox_mesh_bt.cli.ProvisioningSession", FakeProvisioningSession)
+    assert main(["provision", "--address", "AA:BB", "--output", str(output), "--force"]) == 0
+    assert MeshState.load(output).device_key == "cc" * 16
+
+
+@pytest.mark.parametrize("flag", ["--app-key", "--net-key"])
+@pytest.mark.parametrize("value", ["00" * 15, "zz" * 16])
+def test_provision_checks_keys_before_connecting(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, flag: str, value: str, capsys
+) -> None:
+    ran: list[bool] = []
+
+    class Session(FakeProvisioningSession):
+        async def run(self) -> MeshState:
+            ran.append(True)
+            return await super().run()
+
+    monkeypatch.setattr("godox_mesh_bt.cli.ProvisioningSession", Session)
+    output = tmp_path / "state.json"
+    assert main(["provision", "--address", "AA:BB", "--output", str(output), flag, value]) == 2
+    assert not ran
+    assert not output.exists()
+
+
+def test_provision_takes_a_hex_node_address(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    seen: list[int] = []
+
+    class Session(FakeProvisioningSession):
+        def __init__(self, *args: Any, unicast_address: int, **kwargs: Any) -> None:
+            seen.append(unicast_address)
+            super().__init__(*args, unicast_address=unicast_address, **kwargs)
+
+    monkeypatch.setattr("godox_mesh_bt.cli.ProvisioningSession", Session)
+    main(["provision", "--address", "AA:BB", "--output", str(tmp_path / "s.json"), "--node-addr", "0x10"])
+    assert seen == [0x10]
+
+
+def test_auto_pick_refuses_more_than_one_candidate(capsys) -> None:
+    def device(address: str) -> DiscoveredDevice:
+        return DiscoveredDevice("GD_LED", address, -50, Advertisement(), True)
+
+    async def fake_scan(**kwargs: Any) -> list[DiscoveredDevice]:
+        return [device("AA:01"), device("AA:02")]
+
+    assert main(["inspect"], scan_fn=fake_scan) == 2
+    assert "--device" in capsys.readouterr().err
+
+
+def test_no_device_found_is_an_error_not_a_traceback(capsys) -> None:
+    async def fake_scan(**kwargs: Any) -> list[DiscoveredDevice]:
+        return []
+
+    assert main(["inspect"], scan_fn=fake_scan) == 2
+    assert "--device" in capsys.readouterr().err
+
+
+def test_every_subcommand_has_help() -> None:
+    from godox_mesh_bt.cli import _build_parser
+
+    parser = _build_parser()
+    subparsers = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    helps = {action.dest: action.help for action in subparsers._choices_actions}
+    assert set(helps) == set(subparsers.choices)
+    assert all(helps.values()), helps
+
+
+def test_auto_pick_ignores_a_device_that_only_looks_godox(capsys) -> None:
+    """Apple's manufacturer data passes the model-id check; it is not a mesh light."""
+    phone = DiscoveredDevice(
+        "iPhone", "AA:01", -40, Advertisement(manufacturer_data={0x004C: "10063b1d4e1a2c38"}), True
+    )
+    light = DiscoveredDevice(
+        None, "AA:02", -60,
+        Advertisement(service_uuids=("00001828-0000-1000-8000-00805f9b34fb",)), True,
+    )
+    seen: list[str] = []
+
+    async def fake_scan(**kwargs: Any) -> list[DiscoveredDevice]:
+        return [phone, light]
+
+    async def fake_inspect(address: str) -> InspectionResult:
+        seen.append(address)
+        return InspectionResult(address=address, services=())
+
+    assert main(["inspect"], scan_fn=fake_scan, inspect_fn=fake_inspect) == 0
+    assert seen == ["AA:02"]

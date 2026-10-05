@@ -142,7 +142,7 @@ def is_likely_godox_device(device: DiscoveredDevice) -> bool:
     Notes
     -----
     The manufacturer data is the general signal: Godox puts the model id there
-    and its own app reads it from there, so it identifies any of the 190 mesh
+    and its own app reads it from there, so it identifies any of the mesh
     models rather than the handful anyone thought to name. The name checks are
     a fallback for a light whose manufacturer data is absent or truncated.
 
@@ -184,6 +184,32 @@ def _radio_id_from_advertisement(advertisement: Advertisement) -> str | None:
 
 
 MESH_PROVISIONING_SERVICE_UUID = "00001827-0000-1000-8000-00805f9b34fb"
+MESH_PROXY_SERVICE_UUID = "00001828-0000-1000-8000-00805f9b34fb"
+
+
+def is_mesh_node(device: DiscoveredDevice) -> bool:
+    """Whether a device can be a Godox light to connect to without being named.
+
+    The model id in manufacturer data has no company id of its own to check --
+    a Godox light's first two bytes are part of its Bluetooth address -- so
+    any long-enough manufacturer data, an iPhone's included, looks like one.
+    The vendor app does not rely on it either: it scans for the name
+    ``GD_LED`` on the mesh provisioning (``1827``) or proxy (``1828``)
+    service (docs/apk/mesh.md). This asks for the same: the name, or one of
+    those services advertised.
+
+    Examples
+    --------
+    >>> is_mesh_node(DiscoveredDevice("GD_LED", "AA:BB", None, Advertisement(), True))
+    True
+    >>> is_mesh_node(DiscoveredDevice("iPhone", "AA:BB", None, Advertisement(), True))
+    False
+    """
+    names = (device.name, device.advertisement.local_name)
+    if any(name == "GD_LED" for name in names):
+        return True
+    services = {uuid.lower() for uuid in device.advertisement.service_uuids}
+    return bool(services & {MESH_PROVISIONING_SERVICE_UUID, MESH_PROXY_SERVICE_UUID})
 
 
 async def scan_unprovisioned(timeout: float = 10.0) -> list[DiscoveredDevice]:
@@ -293,7 +319,7 @@ def _looks_like_godox_name(name: str | None) -> bool:
     normalized = name.lower().replace(" ", "").replace("-", "")
     # "GD_LED" is the name Godox's own app filters on. The rest are fallbacks
     # for lights that advertise their model name instead -- a real UL60Bi Lite
-    # does. A name list can never be general (Godox ships 190 mesh lights), so
+    # does. A name list can never be general (Godox ships well over a hundred mesh lights), so
     # the primary signal is the manufacturer data; see
     # :func:`is_likely_godox_device`.
     return (

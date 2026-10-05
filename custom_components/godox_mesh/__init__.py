@@ -5,29 +5,17 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components import bluetooth
-from homeassistant.const import CONF_ADDRESS, CONF_NAME, EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
-from .const import (
-    CONF_MAC,
-    CONF_MESH,
-    CONF_MODEL,
-    CONF_POLL_BRIGHTNESS,
-    CONF_POLL_CCT,
-    CONF_POLL_INTERVAL,
-    CONF_RADIO_ID,
-    CONF_READBACK,
-    CONF_NODE_ADDRESS,
-    CONF_NODES,
-    CONF_USE_XY,
-    DEFAULT_POLL_INTERVAL,
-    DOMAIN,
-)
+from .const import CONF_MAC, CONF_MESH, CONF_NODE_ADDRESS, CONF_NODES, DOMAIN
 from .gateway import async_find_network_gateways
 from .mesh import GodoxMeshLink
 from .mesh_state_input import mesh_state_from_dict
+from .entry_options import migrated_options, nodes_from_entry, options_without
 from .models import GodoxConfigEntry, GodoxNode, GodoxRuntimeData
 from .store import GodoxSequenceStore
 
@@ -40,6 +28,17 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: GodoxConfigEntry) -> bool:
+    """Move settings from the entry into each light (minor version 2)."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version < 2:
+        hass.config_entries.async_update_entry(
+            entry, options=migrated_options(entry), minor_version=2
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GodoxConfigEntry) -> bool:
@@ -88,7 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GodoxConfigEntry) -> boo
         known_macs=tuple(known_macs),
     )
 
-    nodes = _nodes_from_entry(entry)
+    nodes = nodes_from_entry(entry)
     # A one-line inventory of what this entry drives -- the first thing worth
     # seeing in a bug report, since the light entities never confirm state back.
     _LOGGER.debug(
@@ -114,7 +113,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: GodoxConfigEntry) -> boo
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _async_prune_entities(hass, entry)
     return True
+
+
+def _async_prune_entities(hass: HomeAssistant, entry: GodoxConfigEntry) -> None:
+    """Drop registry entries for entities this setup no longer creates.
+
+    A model change, or turning off x/y or battery reading, removes a control;
+    without this its entity stays behind as "no longer provided".
+    """
+    registry = er.async_get(hass)
+    provided = entry.runtime_data.provided
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.unique_id not in provided:
+            _LOGGER.debug("removing entity no longer provided: %s", entity.entity_id)
+            registry.async_remove(entity.entity_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: GodoxConfigEntry) -> bool:
@@ -157,16 +171,18 @@ async def async_remove_config_entry_device(
     nodes = entry.options.get(CONF_NODES, [])
     removed_nodes = [node for node in nodes if node[CONF_NODE_ADDRESS] in removed]
     remaining = [node for node in nodes if node[CONF_NODE_ADDRESS] not in removed]
-    if remaining != list(nodes):
+    if not remaining:
+        # As in the options flow: an entry with no lights is a connection to
+        # nothing, and deleting the integration is how the last one goes.
+        return False
+    if removed_nodes:
         hass.config_entries.async_update_entry(
-            entry, options={**entry.options, CONF_NODES: remaining}
+            entry, options=options_without(entry, removed_nodes, remaining)
         )
     # Deleting a light leaves its address in HA's discovery match history, so it
     # would not be offered again until a restart even though it keeps
     # advertising. Clear each removed light so it can be rediscovered right away.
     addresses = {node[CONF_MAC] for node in removed_nodes if node.get(CONF_MAC)}
-    if not remaining and (primary := entry.data.get(CONF_ADDRESS)):
-        addresses.add(primary)
     for address in addresses:
         bluetooth.async_rediscover_address(hass, address)
     return True
@@ -189,7 +205,7 @@ def _async_prune_devices(
         ):
             continue
         _LOGGER.debug("removing device for unconfigured node: %s", device.name)
-        registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+        registry.async_remove_device(device.id)
 
 
 def _node_device_id(entry: GodoxConfigEntry, node_address: int) -> str:
@@ -200,45 +216,3 @@ def _node_device_id(entry: GodoxConfigEntry, node_address: int) -> str:
 async def _async_update_listener(hass: HomeAssistant, entry: GodoxConfigEntry) -> None:
     """Reload when the node list changes so entities match the options."""
     await hass.config_entries.async_reload(entry.entry_id)
-
-
-def _nodes_from_entry(entry: GodoxConfigEntry) -> list[GodoxNode]:
-    """Build the node list from entry options, falling back to the mesh state.
-
-    Readback/polling settings are per-node. Each resolves as: the node's own
-    value, else the legacy entry-wide option (so installs that set it before it
-    moved per-node keep working), else the hard default.
-    """
-    opts = entry.options
-
-    def setting(node: dict, key: str, default: object) -> object:
-        return node.get(key, opts.get(key, default))
-
-    configured = opts.get(CONF_NODES)
-    if not configured:
-        return [
-            GodoxNode(
-                address=entry.data[CONF_MESH]["node_address"],
-                name=entry.title,
-                readback=bool(opts.get(CONF_READBACK, False)),
-                poll_cct=bool(opts.get(CONF_POLL_CCT, True)),
-                poll_brightness=bool(opts.get(CONF_POLL_BRIGHTNESS, True)),
-                use_xy=bool(opts.get(CONF_USE_XY, False)),
-                poll_interval=int(opts.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)),
-            )
-        ]
-    return [
-        GodoxNode(
-            address=node[CONF_NODE_ADDRESS],
-            name=node.get(CONF_NAME) or entry.title,
-            model=node.get(CONF_MODEL),
-            radio_id=node.get(CONF_RADIO_ID),
-            mac=node.get(CONF_MAC),
-            readback=bool(setting(node, CONF_READBACK, False)),
-            poll_cct=bool(setting(node, CONF_POLL_CCT, True)),
-            poll_brightness=bool(setting(node, CONF_POLL_BRIGHTNESS, True)),
-            use_xy=bool(setting(node, CONF_USE_XY, False)),
-            poll_interval=int(setting(node, CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL)),
-        )
-        for node in configured
-    ]

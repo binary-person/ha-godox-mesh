@@ -1,10 +1,11 @@
 """Import boundaries between the parts of this repository.
 
-Four rules, checked against the real import graph. They are the whole
+Five rules, checked against the real import graph. They are the whole
 enforcement value of a much larger self-description scheme that previously
 lived here: nine `repo-zone.json` files, a marker system, a collector and a
 generated map, roughly 1,300 lines. Of its fifteen declared rules, seven could
-not fire under any realistic edit and the four that mattered are these.
+not fire under any realistic edit and the four that mattered are here, with
+a fifth added since for the vendored copy.
 
 Two holes that scheme had are closed here:
 
@@ -163,21 +164,3 @@ def test_the_vendored_copy_is_covered_by_the_integration_rule() -> None:
 
     assert "custom_components/godox_mesh" in rules
     assert "godox_mesh_bt" in rules["custom_components/godox_mesh"]
-
-
-def test_the_editorial_map_is_well_formed() -> None:
-    """repo-map.json must at least parse.
-
-    Nothing imports it -- deliberately, since a document that gates tests on its
-    own existence can disable them by being deleted. The cost of that choice is
-    that corruption is invisible, and it happened: a stray shell fragment made
-    the file invalid JSON and the whole suite stayed green. Parsing it is the
-    smallest check that closes the gap without making anything depend on it.
-    """
-    import json
-
-    path = REPO_ROOT / "repo-map.json"
-    if not path.exists():
-        pytest.skip("editorial map absent")
-    data = json.loads(path.read_text())
-    assert data.get("known_gaps"), "the map should record what is not enforced"

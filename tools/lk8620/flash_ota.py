@@ -16,8 +16,7 @@ characteristic (``0x2ADD``) when it receives a Proxy PDU whose type field
 proxy-configuration PDUs (type 2) take other branches and do not set it.
 
 So an OTA stream written on a bare connection is accepted by GATT and silently
-dropped by the firmware — which is exactly what happened when this was first
-attempted: 9294 packets written without error, and the light never rebooted.
+dropped by the firmware: every write succeeds and the light never reboots.
 
 This matches the Godox app, which runs its OTA from ``onProxyLoginSuccess()``:
 the proxy session is established first, on the same connection.
@@ -31,7 +30,7 @@ What this does
 
 Usage
 -----
-    uv run python tools/lk8620/flash_ota_login.py IMAGE \
+    uv run python tools/lk8620/flash_ota.py IMAGE \
         --state mesh_state.json --address <addr> \
         --flash --i-understand-the-risk
 

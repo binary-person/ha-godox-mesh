@@ -14,14 +14,21 @@ from custom_components.godox_mesh.const import (
     CONF_READBACK,
     DOMAIN,
 )
-from custom_components.godox_mesh.mesh import GodoxMeshLink
 from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_COLOR_TEMP_KELVIN
-from homeassistant.const import ATTR_ASSUMED_STATE, CONF_ADDRESS, CONF_NAME
-from homeassistant.core import HomeAssistant
+from homeassistant.const import (
+    ATTR_ASSUMED_STATE,
+    CONF_ADDRESS,
+    CONF_NAME,
+    STATE_ON,
+)
+from homeassistant.core import HomeAssistant, State
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    mock_restore_cache,
+)
 
-from tests_ha.conftest import ADDRESS, MESH_STATE
+from tests_ha.conftest import ADDRESS, MESH_STATE, ProbeAnswers, answer_probes
 
 BLE_PATH = "custom_components.godox_mesh.bluetooth.async_ble_device_from_address"
 ENTITY = "light.key"
@@ -32,6 +39,10 @@ PANEL_WRITE = "a04d3800ffff01f0"  # 77%, written by the light's own knob
 
 
 async def _setup(hass: HomeAssistant, *, readback: bool) -> MockConfigEntry:
+    # On/off is command-driven -- the light does not report power state -- so a
+    # polled light shows its brightness and colour only while it is on. Restore
+    # it on so the poll's values are visible, the way a running light would be.
+    mock_restore_cache(hass, [State(ENTITY, STATE_ON)])
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Key",
@@ -62,9 +73,7 @@ async def test_polling_off_keeps_the_state_assumed(hass: HomeAssistant) -> None:
 async def test_polling_reports_live_brightness(hass: HomeAssistant) -> None:
     """A polled light shows the brightness the hardware reports."""
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-    ):
+    with answer_probes(status):
         await _setup(hass, readback=True)
         state = hass.states.get(ENTITY)
         # 77% of the 1-100 scale, converted to Home Assistant's 0-255.
@@ -73,13 +82,15 @@ async def test_polling_reports_live_brightness(hass: HomeAssistant) -> None:
         assert state.attributes.get(ATTR_ASSUMED_STATE) is not True
 
 
+# derives-from: RB-03 @2dfd4353aa
 @pytest.mark.usefixtures("fake_ble")
 async def test_polling_accepts_cct_from_a_command_echo(hass: HomeAssistant) -> None:
-    """A record written by a command reports the commanded colour temperature."""
+    """A command's echo carries the commanded colour temperature, and is shown.
+
+    An echo matches the command by construction (RB-03), so this checks only
+    that the value is applied, not that the light is reporting truthfully."""
     status = parse_status_response(bytes.fromhex(COMMAND_ECHO))
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-    ):
+    with answer_probes(status):
         await _setup(hass, readback=True)
         assert hass.states.get(ENTITY).attributes[ATTR_COLOR_TEMP_KELVIN] == 6500
 
@@ -94,9 +105,7 @@ async def test_polling_uses_the_reported_cct(hass: HomeAssistant) -> None:
     exact, so the rule threw away good data.
     """
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-    ):
+    with answer_probes(status):
         await _setup(hass, readback=True)
         assert hass.states.get(ENTITY).attributes[ATTR_COLOR_TEMP_KELVIN] == status.cct
 
@@ -111,9 +120,7 @@ async def test_a_model_that_reports_live_cct_has_it_used(hass: HomeAssistant) ->
     wrong one turns colour-temperature polling off instead.
     """
     live = parse_status_response(bytes.fromhex("a03c283200000061"))  # 60% / 4000K
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=live)
-    ):
+    with answer_probes(live):
         await _setup(hass, readback=True)
         assert hass.states.get(ENTITY).attributes[ATTR_COLOR_TEMP_KELVIN] == 4000
 
@@ -121,13 +128,8 @@ async def test_a_model_that_reports_live_cct_has_it_used(hass: HomeAssistant) ->
 @pytest.mark.usefixtures("fake_ble")
 async def test_a_light_that_does_not_answer_stays_usable(hass: HomeAssistant) -> None:
     """A failed poll must not break the entity."""
-    from homeassistant.exceptions import HomeAssistantError
 
-    with patch.object(
-        GodoxMeshLink,
-        "async_request_status",
-        AsyncMock(side_effect=HomeAssistantError("no answer")),
-    ):
+    with answer_probes(None):
         await _setup(hass, readback=True)
         assert hass.states.get(ENTITY) is not None
 
@@ -136,20 +138,20 @@ async def test_a_light_that_does_not_answer_stays_usable(hass: HomeAssistant) ->
 async def test_a_node_that_does_not_answer_keeps_the_connection(
     hass: HomeAssistant,
 ) -> None:
-    """Polling an off node must not tear down the shared proxy connection.
+    """Polling a node that cannot be reached must not tear down the connection.
 
-    The command fails at the mesh level -- the node did not reply -- while the
-    proxy connection is still up. Dropping it would make every poll of an off
-    light re-open the connection.
+    The request fails at the mesh level -- the node did not reply -- while the
+    proxy connection is still up. Dropping it would make every poll of an
+    unreachable light re-open the connection.
     """
     from custom_components.godox_mesh._lib import GodoxController
 
-    # Fail the request itself, so it flows through the link's own error handling
-    # rather than being short-circuited at the link method.
+    # Fail the probe's write itself, so it flows through the link's own error
+    # handling rather than being short-circuited at the link method.
     with patch.object(
         GodoxController,
-        "request_status",
-        AsyncMock(side_effect=TimeoutError("node did not answer")),
+        "send_status_probe",
+        AsyncMock(side_effect=TimeoutError("write failed")),
     ):
         entry = await _setup(hass, readback=True)
 
@@ -183,15 +185,14 @@ async def test_colour_temperature_polling_can_be_turned_off(
             CONF_POLL_CCT: False,
         },
     )
+    mock_restore_cache(hass, [State(ENTITY, STATE_ON)])
     entry.add_to_hass(hass)
     # a command echo, whose colour temperature would normally be used
     status = parse_status_response(bytes.fromhex(COMMAND_ECHO))
     assert status.cct == 6500
     with (
         patch(BLE_PATH, return_value=object()),
-        patch.object(
-            GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-        ),
+        answer_probes(status),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -207,10 +208,9 @@ async def test_colour_temperature_polling_can_be_turned_off(
 async def test_brightness_polling_can_be_turned_off(hass: HomeAssistant) -> None:
     """A user whose light reports a wrong brightness can opt out of trusting it.
 
-    On/off and colour temperature keep updating; only the brightness level is
-    left at what was last commanded. This is the escape hatch for a light that
-    reports a brightness which is not its real setting (some do after a firmware
-    glitch, until power-cycled).
+    Colour temperature keeps updating; only the brightness level is left at what
+    was last commanded. This is the escape hatch for a light that reports a
+    brightness which is not its real setting.
     """
     from custom_components.godox_mesh.const import CONF_POLL_BRIGHTNESS
 
@@ -227,14 +227,13 @@ async def test_brightness_polling_can_be_turned_off(hass: HomeAssistant) -> None
             CONF_POLL_BRIGHTNESS: False,
         },
     )
+    mock_restore_cache(hass, [State(ENTITY, STATE_ON)])
     entry.add_to_hass(hass)
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))  # reports 77%
     assert status.brightness == 77
     with (
         patch(BLE_PATH, return_value=object()),
-        patch.object(
-            GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-        ),
+        answer_probes(status),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -243,8 +242,45 @@ async def test_brightness_polling_can_be_turned_off(hass: HomeAssistant) -> None
     # The reported 77% (~196 on the 0-255 scale) was not applied: the level
     # stays at what was last commanded (the entity's default of full).
     assert state.attributes[ATTR_BRIGHTNESS] == 255
-    # ... but on/off is still inferred from the poll, which reported non-zero.
-    assert state.state == "on"
+
+
+# derives-from: RB-10 @f671c98ed2
+@pytest.mark.usefixtures("fake_ble")
+async def test_a_poll_does_not_turn_an_off_light_on(hass: HomeAssistant) -> None:
+    """With power commands, a poll must not resurrect a light that is off.
+
+    Powering off with FE 01 leaves the brightness setting intact, so the status
+    record still reports a non-zero brightness (RB-10). The poll must not read
+    that as "on" -- the bug this guards against flipped a just-turned-off light
+    straight back on on the next readback.
+    """
+    from custom_components.godox_mesh.const import CONF_POWER_COMMANDS
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Key",
+        unique_id=ADDRESS,
+        data={CONF_ADDRESS: ADDRESS, CONF_MESH: dict(MESH_STATE)},
+        options={
+            CONF_NODES: [
+                {CONF_NODE_ADDRESS: 2, CONF_NAME: "Key", CONF_RADIO_ID: "003F",
+                 CONF_POWER_COMMANDS: True}
+            ],
+            CONF_READBACK: True,
+        },
+    )
+    entry.add_to_hass(hass)  # no restored state: the light starts off
+    status = parse_status_response(bytes.fromhex(PANEL_WRITE))  # reports 77%
+    assert status.brightness == 77
+    with (
+        patch(BLE_PATH, return_value=object()),
+        answer_probes(status),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    # The poll saw 77 %, but the light was never turned on, so it stays off.
+    assert hass.states.get(ENTITY).state == "off"
 
 
 async def _setup_nodes(hass: HomeAssistant, nodes: list[dict], **entry_opts):
@@ -255,6 +291,9 @@ async def _setup_nodes(hass: HomeAssistant, nodes: list[dict], **entry_opts):
         unique_id=ADDRESS,
         data={CONF_ADDRESS: ADDRESS, CONF_MESH: dict(MESH_STATE)},
         options={CONF_NODES: nodes, **entry_opts},
+    )
+    mock_restore_cache(
+        hass, [State(f"light.{node[CONF_NAME].lower()}", STATE_ON) for node in nodes]
     )
     entry.add_to_hass(hass)
     with patch(BLE_PATH, return_value=object()):
@@ -271,9 +310,7 @@ async def test_a_node_setting_overrides_the_entry_wide_fallback(
     from custom_components.godox_mesh.const import CONF_POLL_INTERVAL  # noqa: F401
 
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-    ):
+    with answer_probes(status):
         await _setup_nodes(
             hass,
             [
@@ -293,9 +330,7 @@ async def test_a_node_setting_overrides_the_entry_wide_fallback(
 async def test_readback_is_per_node(hass: HomeAssistant) -> None:
     """One node can poll while a sibling on the same mesh does not."""
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    with patch.object(
-        GodoxMeshLink, "async_request_status", AsyncMock(return_value=status)
-    ):
+    with answer_probes(status):
         await _setup_nodes(
             hass,
             [
@@ -325,7 +360,6 @@ async def test_a_light_goes_unavailable_after_repeated_failed_polls(
     from datetime import timedelta
 
     from homeassistant.const import STATE_UNAVAILABLE
-    from homeassistant.exceptions import HomeAssistantError
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -334,11 +368,7 @@ async def test_a_light_goes_unavailable_after_repeated_failed_polls(
         FAILED_POLLS_BEFORE_UNAVAILABLE,
     )
 
-    with patch.object(
-        GodoxMeshLink,
-        "async_request_status",
-        AsyncMock(side_effect=HomeAssistantError("no answer")),
-    ):
+    with answer_probes(None):
         await _setup_nodes(
             hass,
             [
@@ -367,15 +397,14 @@ async def test_a_light_recovers_when_it_answers_again(hass: HomeAssistant) -> No
     from datetime import timedelta
 
     from homeassistant.const import STATE_UNAVAILABLE
-    from homeassistant.exceptions import HomeAssistantError
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
     from custom_components.godox_mesh.const import CONF_POLL_INTERVAL
 
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    poll = AsyncMock(side_effect=HomeAssistantError("no answer"))
-    with patch.object(GodoxMeshLink, "async_request_status", poll):
+    light = ProbeAnswers(None)
+    with light.patch():
         await _setup_nodes(
             hass,
             [
@@ -394,8 +423,7 @@ async def test_a_light_recovers_when_it_answers_again(hass: HomeAssistant) -> No
         assert hass.states.get(ENTITY).state == STATE_UNAVAILABLE
 
         # The light answers again.
-        poll.side_effect = None
-        poll.return_value = status
+        light.reply = status
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=200))
         await hass.async_block_till_done()
 
@@ -412,21 +440,18 @@ async def test_an_unpolled_light_never_goes_unavailable(hass: HomeAssistant) -> 
 
 
 @pytest.mark.usefixtures("fake_ble")
-async def test_a_command_success_resets_the_failed_poll_count(
+async def test_a_reply_ignored_for_a_command_still_counts_as_heard(
     hass: HomeAssistant,
 ) -> None:
-    """A command reaching an available light stops a slow poll drifting it out.
+    """Availability is "was the light heard", not "was a reply used".
 
-    Home Assistant drops service calls to *unavailable* entities, so a command
-    cannot revive one -- recovery from unavailable is via a successful poll. But
-    while a light is still available, a successful command is proof of reach and
-    resets the strike count, so a model that answers commands yet is slow to
-    answer a status poll does not creep to unavailable.
+    A reply dropped because a command overlaps its probe still proves the light
+    is reachable. Otherwise a light being adjusted continuously would drift to
+    unavailable while answering every probe.
     """
     from datetime import timedelta
 
-    from homeassistant.const import ATTR_ENTITY_ID, STATE_UNAVAILABLE
-    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.const import STATE_UNAVAILABLE
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -435,45 +460,24 @@ async def test_a_command_success_resets_the_failed_poll_count(
         FAILED_POLLS_BEFORE_UNAVAILABLE,
     )
 
-    with patch.object(
-        GodoxMeshLink,
-        "async_request_status",
-        AsyncMock(side_effect=HomeAssistantError("no answer")),
-    ):
+    status = parse_status_response(bytes.fromhex(PANEL_WRITE))
+
+    def reply(_record):
+        # a command to the light just before every probe
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            entry.runtime_data.link.note_command(2)
+        return status
+
+    with ProbeAnswers(reply).patch():
         await _setup_nodes(
             hass,
-            [
-                {
-                    CONF_NODE_ADDRESS: 2,
-                    CONF_NAME: "Key",
-                    CONF_RADIO_ID: "003F",
-                    CONF_READBACK: True,
-                    CONF_POLL_INTERVAL: 10,
-                }
-            ],
+            [{CONF_NODE_ADDRESS: 2, CONF_NAME: "Key", CONF_RADIO_ID: "003F",
+              CONF_READBACK: True, CONF_POLL_INTERVAL: 10}],
         )
-        # Run up to one short of unavailable (the poll on add is already one
-        # strike, so a couple more timer polls get us close without tipping).
-        for i in range(1, FAILED_POLLS_BEFORE_UNAVAILABLE - 1):
+        for i in range(1, FAILED_POLLS_BEFORE_UNAVAILABLE + 2):
             async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11 * i))
             await hass.async_block_till_done()
-        assert hass.states.get(ENTITY).state != STATE_UNAVAILABLE
-
-        # A command succeeds (the light still being available), resetting strikes.
-        await hass.services.async_call(
-            "light", "turn_on", {ATTR_ENTITY_ID: ENTITY}, blocking=True
-        )
-        await hass.async_block_till_done()
-
-        # After the reset a fresh run of failed polls -- as many as it took to
-        # get close before -- still does not tip it over. Without the reset it
-        # would already be unavailable.
-        for i in range(1, FAILED_POLLS_BEFORE_UNAVAILABLE):
-            async_fire_time_changed(
-                hass, dt_util.utcnow() + timedelta(seconds=500 + 11 * i)
-            )
-            await hass.async_block_till_done()
-        assert hass.states.get(ENTITY).state != STATE_UNAVAILABLE
+    assert hass.states.get(ENTITY).state != STATE_UNAVAILABLE
 
 
 @pytest.mark.usefixtures("fake_ble")
@@ -486,8 +490,8 @@ async def test_the_poll_interval_triggers_a_repeat_poll(hass: HomeAssistant) -> 
     from custom_components.godox_mesh.const import CONF_POLL_INTERVAL
 
     status = parse_status_response(bytes.fromhex(PANEL_WRITE))
-    poll = AsyncMock(return_value=status)
-    with patch.object(GodoxMeshLink, "async_request_status", poll):
+    light = ProbeAnswers(status)
+    with light.patch():
         await _setup_nodes(
             hass,
             [
@@ -500,7 +504,20 @@ async def test_the_poll_interval_triggers_a_repeat_poll(hass: HomeAssistant) -> 
                 }
             ],
         )
-        after_setup = poll.await_count  # the immediate poll on add
+        after_setup = len(light.records)  # the immediate probe on add
         async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
         await hass.async_block_till_done()
-        assert poll.await_count > after_setup
+        assert len(light.records) > after_setup
+
+
+@pytest.mark.usefixtures("fake_ble")
+async def test_a_segment_of_a_long_reply_counts_as_the_light_answering(hass: HomeAssistant) -> None:
+    """RB-08: a light in a mode whose record is 9-13 bytes answers in segments the
+    library does not reassemble; availability must still count it as heard."""
+    entry = await _setup(hass, readback=True)
+    link = entry.runtime_data.link
+    before = link.last_heard_at(2)
+    for listener in link._controller._heard_listeners:
+        listener(2)
+    heard = link.last_heard_at(2)
+    assert heard is not None and (before is None or heard >= before)

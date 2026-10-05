@@ -50,7 +50,8 @@ def asm16(text: str, addr: int = 0x1000) -> bytes:
     Raises
     ------
     ValueError
-        If no encoding produces that disassembly, or if more than one does.
+        If no encoding produces that disassembly. When several do, the first
+        (lowest) encoding is returned.
     """
     want = text.strip()
     found = [w for w in range(0x10000) if _decode_at(w, addr) == want]
