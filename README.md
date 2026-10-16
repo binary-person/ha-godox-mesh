@@ -79,7 +79,11 @@ The config flow offers up to three paths to get the keys: provision this light,
 add it to a Godox mesh you already set up here (shown once there is one), or
 paste existing keys. Then you confirm which model the light is (pre-selected
 when the light advertises it), which sets its controls, and choose how it is
-switched off and how its state is read.
+switched off and how its state is read. Each path's first screen, and the one
+shown if it fails, has *Back to the setup choices* to pick another; a failure
+also offers *Try again*. If the light took the new network key but not its
+application key, the keys are kept while the dialog is open, so trying again
+only redoes the binding and needs no factory reset.
 
 ### Provision this light
 

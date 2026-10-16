@@ -443,6 +443,11 @@ def _model_selector() -> selector.SelectSelector:
     )
 
 
+#: The menu option that returns to the setup choices, offered on every step
+#: they lead to: a config flow has no back button of its own.
+BACK = "setup_method"
+
+
 class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Godox Bluetooth Mesh."""
 
@@ -451,6 +456,9 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Initialize the flow."""
+        #: A light this flow provisioned whose application key is not bound
+        #: yet: a retry binds it instead of provisioning again.
+        self._provisioned: MeshState | None = None
         self._discovery: BluetoothServiceInfoBleak | None = None
         self._discovered: dict[str, BluetoothServiceInfoBleak] = {}
         self._address: str | None = None
@@ -634,8 +642,8 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask whether the light is already provisioned or factory reset.
 
         A form rather than a menu, so the choice can be changed before
-        submitting -- a menu commits on the first tap, with no way back short of
-        closing the dialog and starting over.
+        submitting -- a menu commits on the first tap. Every step it leads to
+        offers a way back here (``BACK``).
         """
         if user_input is not None:
             choice = user_input["setup_method"]
@@ -671,6 +679,16 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_mesh_state(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Paste existing keys, or go back to the setup choices."""
+        return self.async_show_menu(
+            step_id="mesh_state",
+            menu_options=["mesh_state_paste", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
+
+    async def async_step_mesh_state_paste(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Accept the contents of an existing ``mesh_state.json``."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -683,7 +701,7 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self._create_entry(state)
 
         return self.async_show_form(
-            step_id="mesh_state",
+            step_id="mesh_state_paste",
             data_schema=vol.Schema({vol.Required(CONF_MESH_STATE_JSON): str}),
             errors=errors,
             description_placeholders={"name": self._title or ""},
@@ -694,21 +712,49 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_provision(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Provision a factory-reset light and bind the application key."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                state = await self._async_provision()
-            except Exception as err:  # noqa: BLE001 - surfaced to the user
-                _LOGGER.warning("provisioning %s failed: %s", self._address, err)
-                errors["base"] = "provision_failed"
-            else:
-                return self._create_entry(state)
-
-        return self.async_show_form(
+        """Say what provisioning does, then run it or go back."""
+        return self.async_show_menu(
             step_id="provision",
-            data_schema=vol.Schema({}),
-            errors=errors,
+            menu_options=["provision_start", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
+
+    async def async_step_provision_start(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Provision the light and bind the application key.
+
+        On a failure the flow stays here, on a screen that says which stage
+        failed, offering a retry and the way back as before. A light that took
+        the network but not the application key keeps its keys in the flow, so
+        a retry only redoes the binding.
+        """
+        try:
+            state = await self._async_provision()
+        except Exception as err:  # noqa: BLE001 - surfaced to the user
+            _LOGGER.warning("provisioning %s failed: %s", self._address, err)
+            if self._provisioned is not None:
+                return await self.async_step_bind_failed()
+            return await self.async_step_provision_failed()
+        return self._create_entry(state)
+
+    async def async_step_provision_failed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Provisioning failed: try again, or go back."""
+        return self.async_show_menu(
+            step_id="provision_failed",
+            menu_options=["provision_start", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
+
+    async def async_step_bind_failed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The light took the network key, not the application key: retry the binding, or go back."""
+        return self.async_show_menu(
+            step_id="bind_failed",
+            menu_options=["provision_start", BACK],
             description_placeholders={"name": self._title or ""},
         )
 
@@ -725,6 +771,16 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
             return HomeAssistantBleakClient(
                 self.hass, self._address or "", name, use_services_cache=False
             )
+
+        if self._provisioned is not None:
+            # The light already took this flow's network key: only the binding
+            # is left, and provisioning again would find it no longer in
+            # pairing mode.
+            return await ConfigSession(
+                address=self._address,
+                state=self._provisioned,
+                client_factory=client_factory,
+            ).run()
 
         net_key = os.urandom(16)
         app_key = os.urandom(16)
@@ -752,6 +808,7 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
         # The node now knows the network key but has no application key bound
         # to the vendor model, so nothing would respond to a light command yet.
+        self._provisioned = state
         return await ConfigSession(
             address=self._address, state=state, client_factory=client_factory
         ).run()
@@ -761,60 +818,75 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_join_existing(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Say what joining does, then do it or go back."""
+        if not self._loaded_meshes():
+            return self.async_abort(reason="no_existing_mesh")
+        return self.async_show_menu(
+            step_id="join_existing",
+            menu_options=["join_start", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
+
+    async def async_step_join_start(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Provision this factory-reset light onto an existing Godox mesh.
 
         Unlike the provision step, this adds the light to a mesh already set up
         here -- same keys, same proxy connection -- rather than creating a new
-        one. No new config entry results; the chosen entry gains a node.
+        one. No new config entry results; the chosen entry gains a node. With
+        more than one mesh, which one is asked first. On a failure the flow
+        stays here, offering a retry and the way back as before.
         """
         meshes = self._loaded_meshes()
         if not meshes:
             return self.async_abort(reason="no_existing_mesh")
-
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            entry = self._mesh_by_id(user_input.get("mesh")) or meshes[0]
-            self._join_entry_id = entry.entry_id
-            node_address = _next_free_node_address(_occupied_addresses(entry))
-            name = self._title or self._address or ""
-            try:
-                device_key, num_elements = await entry.runtime_data.link.async_provision_node(
-                    self._address, node_address, name
-                )
-            except Exception as err:  # noqa: BLE001 - surfaced to the user
-                _LOGGER.warning(
-                    "provisioning %s onto %s failed: %s",
-                    self._address,
-                    entry.title,
-                    err,
-                )
-                errors["base"] = "provision_failed"
-            else:
-                self._join_pending = {
-                    "node_address": node_address,
-                    "device_key": device_key,
-                    "num_elements": num_elements,
-                }
-                return await self.async_step_join_model()
-
-        # Always show the picker, even for a single mesh; a default keeps a
-        # one-mesh submission valid without the user touching it.
-        schema = {
-            vol.Required("mesh", default=meshes[0].entry_id): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=[
-                        selector.SelectOptionDict(value=e.entry_id, label=e.title)
-                        for e in meshes
-                    ],
-                    mode=selector.SelectSelectorMode.LIST,
-                    custom_value=False,
-                )
+        if user_input is None and len(meshes) > 1:
+            return self.async_show_form(
+                step_id="join_start",
+                data_schema=vol.Schema(
+                    {
+                        vol.Required("mesh", default=meshes[0].entry_id): selector.SelectSelector(
+                            selector.SelectSelectorConfig(
+                                options=[
+                                    selector.SelectOptionDict(value=e.entry_id, label=e.title)
+                                    for e in meshes
+                                ],
+                                mode=selector.SelectSelectorMode.LIST,
+                                custom_value=False,
+                            )
+                        )
+                    }
+                ),
+                description_placeholders={"name": self._title or ""},
             )
+        entry = self._mesh_by_id((user_input or {}).get("mesh")) or meshes[0]
+        self._join_entry_id = entry.entry_id
+        node_address = _next_free_node_address(_occupied_addresses(entry))
+        name = self._title or self._address or ""
+        try:
+            device_key, num_elements = await entry.runtime_data.link.async_provision_node(
+                self._address, node_address, name
+            )
+        except Exception as err:  # noqa: BLE001 - surfaced to the user
+            _LOGGER.warning(
+                "provisioning %s onto %s failed: %s", self._address, entry.title, err
+            )
+            return await self.async_step_join_failed()
+        self._join_pending = {
+            "node_address": node_address,
+            "device_key": device_key,
+            "num_elements": num_elements,
         }
-        return self.async_show_form(
-            step_id="join_existing",
-            data_schema=vol.Schema(schema),
-            errors=errors,
+        return await self.async_step_join_model()
+
+    async def async_step_join_failed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Adding the light failed: try again, or go back."""
+        return self.async_show_menu(
+            step_id="join_failed",
+            menu_options=["join_start", BACK],
             description_placeholders={"name": self._title or ""},
         )
 

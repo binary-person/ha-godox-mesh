@@ -118,14 +118,15 @@ async def test_join_adds_the_light_to_the_existing_entry(
         result["flow_id"], {"setup_method": "join_existing"}
     )
     assert result["step_id"] == "join_existing"
+    assert result["menu_options"] == ["join_start", "setup_method"]
 
-    # One mesh, so the confirm form has no field -- submit provisions it.
+    # One mesh, so there is nothing to pick -- "Add it now" provisions it.
     with (
         patch(PROVISION_PATH, AsyncMock(return_value=(NEW_DEVICE_KEY, 2))),
         patch(BLE_PATH, return_value=object()),
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {}
+            result["flow_id"], {"next_step_id": "join_start"}
         )
         assert result["step_id"] == "join_model"
         result = await hass.config_entries.flow.async_configure(
@@ -152,7 +153,7 @@ async def test_join_adds_the_light_to_the_existing_entry(
 async def test_join_reports_a_provisioning_failure(
     hass: HomeAssistant, existing_mesh
 ) -> None:
-    """A failed provisioning re-shows the form with an error, no node added."""
+    """A failed provisioning says so, offers a retry and the way back, adds no node."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
     )
@@ -164,10 +165,48 @@ async def test_join_reports_a_provisioning_failure(
         patch(BLE_PATH, return_value=object()),
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {}
+            result["flow_id"], {"next_step_id": "join_start"}
         )
 
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "join_existing"
-    assert result["errors"] == {"base": "provision_failed"}
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "join_failed"
+    assert result["menu_options"] == ["join_start", "setup_method"]
     assert len(existing_mesh.options[CONF_NODES]) == 1  # nothing added
+
+
+async def test_with_two_meshes_the_mesh_is_asked_after_the_menu(
+    hass: HomeAssistant, existing_mesh
+) -> None:
+    """The picker is a form; the menu before it keeps the way back."""
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        title="Fill Light",
+        unique_id="11:22:33:44:55:00",
+        data={CONF_ADDRESS: "11:22:33:44:55:00", CONF_MESH: dict(MESH_STATE)},
+        options={CONF_NODES: [{CONF_NODE_ADDRESS: 2, CONF_NAME: "Fill Light"}]},
+    )
+    second.add_to_hass(hass)
+    with patch(BLE_PATH, return_value=object()):
+        assert await hass.config_entries.async_setup(second.entry_id)
+        await hass.async_block_till_done()
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "join_existing"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "join_start"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "join_start"
+
+    with (
+        patch(PROVISION_PATH, AsyncMock(return_value=(NEW_DEVICE_KEY, 2))),
+        patch(BLE_PATH, return_value=object()),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"mesh": second.entry_id}
+        )
+    assert result["step_id"] == "join_model"

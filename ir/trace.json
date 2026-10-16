@@ -4379,7 +4379,7 @@
    "default": [],
    "read_by": [],
    "used_in": [
-    "config_flow.py::GodoxConfigFlow.async_step_mesh_state"
+    "config_flow.py::GodoxConfigFlow.async_step_mesh_state_paste"
    ]
   },
   {

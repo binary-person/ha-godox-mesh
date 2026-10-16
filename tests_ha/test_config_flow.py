@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
+
 from custom_components.godox_mesh.const import (
     CONF_MAC,
     CONF_POLL_BRIGHTNESS,
@@ -184,6 +186,9 @@ async def test_pasted_mesh_state_creates_an_entry(hass: HomeAssistant) -> None:
     assert result["step_id"] == "mesh_state"
 
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
     )
     assert result["step_id"] == "model"
@@ -236,6 +241,9 @@ async def test_pasted_mesh_state_rejects_garbage(hass: HomeAssistant) -> None:
         result["flow_id"], {"setup_method": "mesh_state"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: "nonsense"}
     )
 
@@ -253,6 +261,9 @@ async def test_sequence_number_is_floored_to_survive_the_godox_app(
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"setup_method": "mesh_state"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(low)}
@@ -418,7 +429,9 @@ async def test_provisioning_flow_binds_the_app_key_and_creates_an_entry(
             "custom_components.godox_mesh.config_flow.ConfigSession.run", fake_bind
         ),
     ):
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
 
     assert order == ["provision", "bind"]
     assert result["step_id"] == "model"
@@ -436,7 +449,7 @@ async def test_provisioning_flow_binds_the_app_key_and_creates_an_entry(
 async def test_provisioning_failure_is_reported_not_swallowed(
     hass: HomeAssistant,
 ) -> None:
-    """A failed provisioning must leave the user on the form with an error."""
+    """A failed provisioning says so, and offers a retry and the way back."""
     async def boom(self):
         raise RuntimeError("device did not respond")
 
@@ -450,10 +463,13 @@ async def test_provisioning_failure_is_reported_not_swallowed(
     with patch(
         "custom_components.godox_mesh.config_flow.ProvisioningSession.run", boom
     ):
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
 
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "provision_failed"}
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "provision_failed"
+    assert result["menu_options"] == ["provision_start", "setup_method"]
 
 
 async def test_discovery_is_not_filtered_by_name(hass: HomeAssistant) -> None:
@@ -513,6 +529,9 @@ async def test_model_selection_stores_radio_id_for_correct_controls(
         result["flow_id"], {"setup_method": "mesh_state"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
     )
     assert result["step_id"] == "model"
@@ -532,6 +551,9 @@ async def test_model_selection_may_be_left_unset(hass: HomeAssistant) -> None:
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"setup_method": "mesh_state"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
@@ -554,6 +576,9 @@ async def test_settings_step_surfaces_the_models_known_quirk(
         result["flow_id"], {"setup_method": "mesh_state"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
     )
     # 003F reports panel colour temperature stale; the note explains it.
@@ -573,6 +598,9 @@ async def test_settings_step_surfaces_the_models_known_quirk(
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"setup_method": "mesh_state"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
@@ -657,6 +685,9 @@ async def test_setup_uses_the_models_verified_defaults(hass: HomeAssistant) -> N
         result["flow_id"], {"setup_method": "mesh_state"}
     )
     result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
+    )
+    result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
     )
     # Model detected from the advert, so the model step accepts it unchanged and
@@ -678,6 +709,9 @@ async def _settings_form(hass: HomeAssistant, **service_info):
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"setup_method": "mesh_state"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "mesh_state_paste"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
@@ -755,3 +789,73 @@ async def test_a_light_picked_by_hand_waits_for_its_model_too(hass: HomeAssistan
 
     assert result["step_id"] == "setup_method"
     assert result["description_placeholders"]["name"] == "SL200IIIBi (EEFF)"
+
+
+@pytest.mark.parametrize(
+    ("choice", "menu"),
+    [("provision", "provision"), ("mesh_state", "mesh_state")],
+)
+async def test_every_setup_path_offers_the_way_back(
+    hass: HomeAssistant, choice: str, menu: str
+) -> None:
+    """Before anything is tried, not only after a failure."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": choice}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == menu
+    assert "setup_method" in result["menu_options"]
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "setup_method"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "setup_method"
+
+
+async def test_a_failed_binding_is_retried_without_provisioning_again(
+    hass: HomeAssistant,
+) -> None:
+    """The light took the network key; provisioning again would find it paired."""
+    from custom_components.godox_mesh._lib import MeshState
+
+    provisioned = MeshState(
+        network_key="00" * 16, app_key="00" * 16, device_key="aa" * 16,
+        provisioner_address=1, node_address=2, sequence_number=1, iv_index=0,
+    )
+    calls: list[str] = []
+
+    async def fake_provision(self):
+        calls.append("provision")
+        return provisioned
+
+    async def bind_fails_once(self):
+        calls.append("bind")
+        if calls.count("bind") == 1:
+            raise RuntimeError("no Config AppKey Status")
+        return self._state.next_sequence(2)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "provision"}
+    )
+    with (
+        patch("custom_components.godox_mesh.config_flow.ProvisioningSession.run", fake_provision),
+        patch("custom_components.godox_mesh.config_flow.ConfigSession.run", bind_fails_once),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
+        assert result["step_id"] == "bind_failed"
+        assert "setup_method" in result["menu_options"]
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
+
+    assert calls == ["provision", "bind", "bind"]
+    assert result["step_id"] == "model"

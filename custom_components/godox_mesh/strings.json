@@ -21,17 +21,19 @@
       },
       "mesh_state": {
         "title": "Mesh keys",
-        "description": "Paste the full contents of the `mesh_state.json` file created by `godox-mesh provision`.",
-        "data": {
-          "mesh_state_json": "mesh_state.json contents"
-        },
-        "data_description": {
-          "mesh_state_json": "Must contain at least network_key and app_key. device_key, node_address, provisioner_address, iv_index and sequence_number are used when present; the sequence number is raised to at least 300000."
+        "description": "For a light already provisioned elsewhere, for example with `godox-mesh provision`: on the next screen you paste the full contents of its `mesh_state.json`.",
+        "menu_options": {
+          "mesh_state_paste": "Paste the keys",
+          "setup_method": "Back to the setup choices"
         }
       },
       "provision": {
         "title": "Provision this light",
-        "description": "Put the light into pairing mode first — usually by holding its Bluetooth button until it flashes, though it varies by model. Whatever steps you would follow to pair it with the Godox app are the right ones here; it just has to be advertising as unprovisioned.\n\nHome Assistant will generate a new network key and application key, run the Bluetooth Mesh provisioning exchange, and bind the key to the light's vendor model. This replaces any pairing with the Godox app."
+        "description": "Put the light into pairing mode first — usually by holding its Bluetooth button until it flashes, though it varies by model. Whatever steps you would follow to pair it with the Godox app are the right ones here; it just has to be advertising as unprovisioned.\n\nHome Assistant will generate a new network key and application key, run the Bluetooth Mesh provisioning exchange, and bind the key to the light's vendor model. This replaces any pairing with the Godox app.",
+        "menu_options": {
+          "provision_start": "Provision this light now",
+          "setup_method": "Back to the setup choices"
+        }
       },
       "model": {
         "title": "Which model is this?",
@@ -84,11 +86,9 @@
       "join_existing": {
         "title": "Add to an existing Godox mesh",
         "description": "Put the light into pairing mode first — usually by holding its Bluetooth button until it flashes, though it varies by model; it just has to be advertising as unprovisioned.\n\nIt will be provisioned onto your existing Godox mesh using the keys that network already uses, and controlled through the same connection as your other lights. No new entry is created.",
-        "data": {
-          "mesh": "Mesh network"
-        },
-        "data_description": {
-          "mesh": "Which of your Godox mesh networks to add this light to."
+        "menu_options": {
+          "join_start": "Add it now",
+          "setup_method": "Back to the setup choices"
         }
       },
       "join_model": {
@@ -99,6 +99,50 @@
         },
         "data_description": {
           "radio_id": "Search by product name. This sets the colour-temperature range and controls."
+        }
+      },
+      "mesh_state_paste": {
+        "title": "Mesh keys",
+        "description": "Paste the full contents of the `mesh_state.json` file created by `godox-mesh provision`.",
+        "data": {
+          "mesh_state_json": "mesh_state.json contents"
+        },
+        "data_description": {
+          "mesh_state_json": "Must contain at least network_key and app_key. device_key, node_address, provisioner_address, iv_index and sequence_number are used when present; the sequence number is raised to at least 300000."
+        }
+      },
+      "provision_failed": {
+        "title": "Provisioning failed",
+        "description": "Provisioning failed. Check the light is in pairing mode and flashing, and that nothing else is connected to it — close the Godox app — then try again.",
+        "menu_options": {
+          "provision_start": "Try again",
+          "setup_method": "Back to the setup choices"
+        }
+      },
+      "bind_failed": {
+        "title": "The light did not take its key",
+        "description": "The light joined the new network, but binding its application key failed. Its keys are kept, so trying again only redoes the binding: no factory reset is needed. Keep the light powered and in range, and close the Godox app.\n\nGoing back keeps them too, as long as this dialog stays open; closing it discards them, and the light then needs a factory reset before it can be set up again.",
+        "menu_options": {
+          "provision_start": "Try again",
+          "setup_method": "Back to the setup choices"
+        }
+      },
+      "join_start": {
+        "title": "Which mesh?",
+        "description": "Pick the Godox mesh to add this light to.",
+        "data": {
+          "mesh": "Mesh network"
+        },
+        "data_description": {
+          "mesh": "Which of your Godox mesh networks to add this light to."
+        }
+      },
+      "join_failed": {
+        "title": "Adding the light failed",
+        "description": "Provisioning failed. Check the light is in pairing mode and flashing, and that nothing else is connected to it — close the Godox app — then try again.",
+        "menu_options": {
+          "join_start": "Try again",
+          "setup_method": "Back to the setup choices"
         }
       }
     },
