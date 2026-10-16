@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar
 
 import voluptuous as vol
 from ._lib import MeshState
@@ -72,6 +74,7 @@ from .const import (
     GODOX_NAME_HINTS,
     MAX_POLL_INTERVAL,
     MESH_PROVISIONING_SERVICE_UUID,
+    PROVISION_STAGE_SECONDS,
     MIN_POLL_INTERVAL,
 )
 from .mesh_state_input import (
@@ -80,6 +83,7 @@ from .mesh_state_input import (
     parse_mesh_state,
 )
 
+_T = TypeVar("_T")
 _LOGGER = logging.getLogger(__name__)
 
 # Leave room above anything the Godox app may have already burned into the
@@ -459,6 +463,10 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
         #: A light this flow provisioned whose application key is not bound
         #: yet: a retry binds it instead of provisioning again.
         self._provisioned: MeshState | None = None
+        #: The provisioning stage running behind a progress screen.
+        self._task: asyncio.Task[Any] | None = None
+        #: The task whose progress screen has been shown.
+        self._task_shown: asyncio.Task[Any] | None = None
         self._discovery: BluetoothServiceInfoBleak | None = None
         self._discovered: dict[str, BluetoothServiceInfoBleak] = {}
         self._address: str | None = None
@@ -722,21 +730,78 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_provision_start(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Provision the light and bind the application key.
+        """Give the light this flow's network key, behind a progress screen.
 
-        On a failure the flow stays here, on a screen that says which stage
-        failed, offering a retry and the way back as before. A light that took
-        the network but not the application key keeps its keys in the flow, so
-        a retry only redoes the binding.
+        A light not in pairing mode is told apart at once, where Home Assistant
+        has heard it advertise without the provisioning service, rather than
+        after every connection attempt has run out. The stage is capped at
+        ``PROVISION_STAGE_SECONDS``. On a failure the flow shows a screen that
+        says what failed, with a retry and the way back.
         """
+        if self._provisioned is not None:
+            # The light already took this flow's network key: only the binding
+            # is left, and provisioning again would find it no longer in
+            # pairing mode.
+            return await self.async_step_bind_start()
+        if self._task is None:
+            if not self._in_pairing_mode(self._address):
+                return await self.async_step_not_pairing()
+            self._task = self.hass.async_create_task(
+                self._async_capped(self._async_provision_network())
+            )
+        if self._task_shown is not self._task or not self._task.done():
+            # Shown at least once for each task: a step reached through
+            # "progress done" is run with the input of the call that got
+            # there, so finishing within the menu press would hand that press
+            # on to the next form as its submission.
+            self._task_shown = self._task
+            return self.async_show_progress(
+                step_id="provision_start",
+                progress_action="provisioning",
+                progress_task=self._task,
+                description_placeholders={"name": self._title or ""},
+            )
+        task, self._task = self._task, None
         try:
-            state = await self._async_provision()
+            self._provisioned = task.result()
         except Exception as err:  # noqa: BLE001 - surfaced to the user
             _LOGGER.warning("provisioning %s failed: %s", self._address, err)
-            if self._provisioned is not None:
-                return await self.async_step_bind_failed()
-            return await self.async_step_provision_failed()
-        return self._create_entry(state)
+            return self.async_show_progress_done(next_step_id="provision_failed")
+        return self.async_show_progress_done(next_step_id="bind_start")
+
+    async def async_step_bind_start(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Bind the application key to the light, behind a progress screen."""
+        if self._task is None:
+            self._task = self.hass.async_create_task(
+                self._async_capped(self._async_bind())
+            )
+        if self._task_shown is not self._task or not self._task.done():
+            self._task_shown = self._task
+            return self.async_show_progress(
+                step_id="bind_start",
+                progress_action="binding",
+                progress_task=self._task,
+                description_placeholders={"name": self._title or ""},
+            )
+        task, self._task = self._task, None
+        try:
+            self._state = task.result()
+        except Exception as err:  # noqa: BLE001 - surfaced to the user
+            _LOGGER.warning("binding the key on %s failed: %s", self._address, err)
+            return self.async_show_progress_done(next_step_id="bind_failed")
+        return self.async_show_progress_done(next_step_id="model")
+
+    async def async_step_not_pairing(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The light is not advertising as unprovisioned: try again, or go back."""
+        return self.async_show_menu(
+            step_id="not_pairing",
+            menu_options=["provision_start", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
 
     async def async_step_provision_failed(
         self, user_input: dict[str, Any] | None = None
@@ -758,46 +823,57 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"name": self._title or ""},
         )
 
-    async def _async_provision(self) -> MeshState:
-        """Run PB-GATT provisioning, then push and bind the application key."""
-        assert self._address is not None
-        name = self._title or self._address
+    def _in_pairing_mode(self, address: str | None) -> bool:
+        """Whether *address* may be advertising as unprovisioned.
 
-        def client_factory(_target: str) -> HomeAssistantBleakClient:
-            # Never reuse a cached GATT table here: a light's services change
-            # when it joins or leaves a mesh, and a stale table hides the
-            # provisioning characteristics entirely -- which is why
-            # provisioning a just-reset light can sit until it times out.
+        False only when Home Assistant holds an advert for it that lacks the
+        provisioning service. Home Assistant merges the services it has seen
+        from an address, so a light that was in pairing mode earlier in this
+        session still passes; the stage's time cap is the backstop.
+        """
+        if address is None:
+            return True
+        info = async_last_service_info(self.hass, address, connectable=True)
+        return info is None or MESH_PROVISIONING_SERVICE_UUID in info.service_uuids
+
+    @staticmethod
+    async def _async_capped(work: Awaitable[_T]) -> _T:
+        """Run one provisioning stage, failing it after ``PROVISION_STAGE_SECONDS``."""
+        async with asyncio.timeout(PROVISION_STAGE_SECONDS):
+            return await work
+
+    def _client_factory(self) -> Callable[[str], HomeAssistantBleakClient]:
+        """Connections for provisioning, which never reuse a cached GATT table.
+
+        A light's services change when it joins or leaves a mesh, and a stale
+        table hides the provisioning characteristics entirely -- which is why
+        provisioning a just-reset light could sit until it timed out.
+        """
+        name = self._title or self._address or ""
+
+        def factory(_target: str) -> HomeAssistantBleakClient:
             return HomeAssistantBleakClient(
                 self.hass, self._address or "", name, use_services_cache=False
             )
 
-        if self._provisioned is not None:
-            # The light already took this flow's network key: only the binding
-            # is left, and provisioning again would find it no longer in
-            # pairing mode.
-            return await ConfigSession(
-                address=self._address,
-                state=self._provisioned,
-                client_factory=client_factory,
-            ).run()
+        return factory
 
-        net_key = os.urandom(16)
-        app_key = os.urandom(16)
-
+    async def _async_provision_network(self) -> MeshState:
+        """Run PB-GATT provisioning with fresh keys; nothing is bound yet."""
+        assert self._address is not None
         session = ProvisioningSession(
             address=self._address,
-            net_key=net_key,
+            net_key=os.urandom(16),
             key_index=0,
             iv_index=0,
             unicast_address=DEFAULT_NODE_ADDRESS,
             provisioner_address=DEFAULT_PROVISIONER_ADDRESS,
-            client_factory=client_factory,
+            client_factory=self._client_factory(),
         )
         state = await session.run()
-        state = MeshState(
+        return MeshState(
             network_key=state.network_key,
-            app_key=app_key.hex(),
+            app_key=os.urandom(16).hex(),
             device_key=state.device_key,
             device_address=self._address,
             provisioner_address=state.provisioner_address,
@@ -806,11 +882,17 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
             iv_index=state.iv_index,
         )
 
-        # The node now knows the network key but has no application key bound
-        # to the vendor model, so nothing would respond to a light command yet.
-        self._provisioned = state
+    async def _async_bind(self) -> MeshState:
+        """Push the application key and bind it to the vendor model.
+
+        Until this succeeds the light knows the network key but nothing would
+        respond to a light command.
+        """
+        assert self._address is not None and self._provisioned is not None
         return await ConfigSession(
-            address=self._address, state=state, client_factory=client_factory
+            address=self._address,
+            state=self._provisioned,
+            client_factory=self._client_factory(),
         ).run()
 
     # -- joining an existing mesh ------------------------------------------
@@ -835,50 +917,77 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
         Unlike the provision step, this adds the light to a mesh already set up
         here -- same keys, same proxy connection -- rather than creating a new
         one. No new config entry results; the chosen entry gains a node. With
-        more than one mesh, which one is asked first. On a failure the flow
-        stays here, offering a retry and the way back as before.
+        more than one mesh, which one is asked first. As in provisioning, a
+        light not in pairing mode is told apart at once, the work runs behind a
+        progress screen capped at ``PROVISION_STAGE_SECONDS``, and a failure
+        offers a retry and the way back.
         """
         meshes = self._loaded_meshes()
         if not meshes:
             return self.async_abort(reason="no_existing_mesh")
-        if user_input is None and len(meshes) > 1:
-            return self.async_show_form(
-                step_id="join_start",
-                data_schema=vol.Schema(
-                    {
-                        vol.Required("mesh", default=meshes[0].entry_id): selector.SelectSelector(
-                            selector.SelectSelectorConfig(
-                                options=[
-                                    selector.SelectOptionDict(value=e.entry_id, label=e.title)
-                                    for e in meshes
-                                ],
-                                mode=selector.SelectSelectorMode.LIST,
-                                custom_value=False,
+        if self._task is None:
+            if user_input is None and len(meshes) > 1:
+                return self.async_show_form(
+                    step_id="join_start",
+                    data_schema=vol.Schema(
+                        {
+                            vol.Required("mesh", default=meshes[0].entry_id): selector.SelectSelector(
+                                selector.SelectSelectorConfig(
+                                    options=[
+                                        selector.SelectOptionDict(value=e.entry_id, label=e.title)
+                                        for e in meshes
+                                    ],
+                                    mode=selector.SelectSelectorMode.LIST,
+                                    custom_value=False,
+                                )
                             )
-                        )
-                    }
-                ),
+                        }
+                    ),
+                    description_placeholders={"name": self._title or ""},
+                )
+            if not self._in_pairing_mode(self._address):
+                return await self.async_step_join_not_pairing()
+            entry = self._mesh_by_id((user_input or {}).get("mesh")) or meshes[0]
+            self._join_entry_id = entry.entry_id
+            node_address = _next_free_node_address(_occupied_addresses(entry))
+            name = self._title or self._address or ""
+
+            async def provision() -> dict[str, Any]:
+                device_key, num_elements = await entry.runtime_data.link.async_provision_node(
+                    self._address, node_address, name
+                )
+                return {
+                    "node_address": node_address,
+                    "device_key": device_key,
+                    "num_elements": num_elements,
+                }
+
+            self._task = self.hass.async_create_task(self._async_capped(provision()))
+        if self._task_shown is not self._task or not self._task.done():
+            self._task_shown = self._task
+            return self.async_show_progress(
+                step_id="join_start",
+                progress_action="provisioning",
+                progress_task=self._task,
                 description_placeholders={"name": self._title or ""},
             )
-        entry = self._mesh_by_id((user_input or {}).get("mesh")) or meshes[0]
-        self._join_entry_id = entry.entry_id
-        node_address = _next_free_node_address(_occupied_addresses(entry))
-        name = self._title or self._address or ""
+        task, self._task = self._task, None
         try:
-            device_key, num_elements = await entry.runtime_data.link.async_provision_node(
-                self._address, node_address, name
-            )
+            self._join_pending = task.result()
         except Exception as err:  # noqa: BLE001 - surfaced to the user
-            _LOGGER.warning(
-                "provisioning %s onto %s failed: %s", self._address, entry.title, err
-            )
-            return await self.async_step_join_failed()
-        self._join_pending = {
-            "node_address": node_address,
-            "device_key": device_key,
-            "num_elements": num_elements,
-        }
-        return await self.async_step_join_model()
+            _LOGGER.warning("provisioning %s onto an existing mesh failed: %s", self._address, err)
+            return self.async_show_progress_done(next_step_id="join_failed")
+        return self.async_show_progress_done(next_step_id="join_model")
+
+    async def async_step_join_not_pairing(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The light is not advertising as unprovisioned: try again, or go back."""
+        return self.async_show_menu(
+            step_id="join_not_pairing",
+            menu_options=["join_start", BACK],
+            description_placeholders={"name": self._title or ""},
+        )
 
     async def async_step_join_failed(
         self, user_input: dict[str, Any] | None = None
@@ -1133,9 +1242,11 @@ class GodoxOptionsFlow(OptionsFlow):
             override = user_input.get(CONF_NAME)
             log_name = override or _display_name(service_info)
             try:
-                device_key, num_elements = await link.async_provision_node(
-                    user_input[CONF_ADDRESS], node_address, log_name
-                )
+                # Both stages in one call; capped as the setup flow caps each.
+                async with asyncio.timeout(2 * PROVISION_STAGE_SECONDS):
+                    device_key, num_elements = await link.async_provision_node(
+                        user_input[CONF_ADDRESS], node_address, log_name
+                    )
             except Exception as err:  # noqa: BLE001 - surfaced to the user
                 _LOGGER.warning(
                     "provisioning %s onto the existing network failed: %s",
@@ -1444,9 +1555,11 @@ class GodoxOptionsFlow(OptionsFlow):
             target = user_input[CONF_ADDRESS]
             link = self.config_entry.runtime_data.link
             try:
-                device_key, num_elements = await link.async_provision_node(
-                    target, node_address, node[CONF_NAME]
-                )
+                # Both stages in one call; capped as the setup flow caps each.
+                async with asyncio.timeout(2 * PROVISION_STAGE_SECONDS):
+                    device_key, num_elements = await link.async_provision_node(
+                        target, node_address, node[CONF_NAME]
+                    )
             except Exception as err:  # noqa: BLE001 - surfaced to the user
                 _LOGGER.warning(
                     "reprovisioning %s as 0x%04x failed: %s", target, node_address, err

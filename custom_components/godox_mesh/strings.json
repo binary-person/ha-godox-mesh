@@ -128,7 +128,7 @@
         }
       },
       "join_start": {
-        "title": "Which mesh?",
+        "title": "Add to an existing Godox mesh",
         "description": "Pick the Godox mesh to add this light to.",
         "data": {
           "mesh": "Mesh network"
@@ -140,6 +140,28 @@
       "join_failed": {
         "title": "Adding the light failed",
         "description": "Provisioning failed. Check the light is in pairing mode and flashing, and that nothing else is connected to it — close the Godox app — then try again.",
+        "menu_options": {
+          "join_start": "Try again",
+          "setup_method": "Back to the setup choices"
+        }
+      },
+      "provision_start": {
+        "title": "Provisioning this light"
+      },
+      "bind_start": {
+        "title": "Binding the key"
+      },
+      "not_pairing": {
+        "title": "The light is not in pairing mode",
+        "description": "Home Assistant hears this light, but it is not advertising as a light in pairing mode, so it cannot be provisioned yet.\n\nPut it into pairing mode — usually by holding its Bluetooth button until it flashes, though it varies by model; whatever you would do to pair it with the Godox app — then try again. A light already paired with the Godox app or another mesh has to be factory reset first.",
+        "menu_options": {
+          "provision_start": "Try again",
+          "setup_method": "Back to the setup choices"
+        }
+      },
+      "join_not_pairing": {
+        "title": "The light is not in pairing mode",
+        "description": "Home Assistant hears this light, but it is not advertising as a light in pairing mode, so it cannot be provisioned yet.\n\nPut it into pairing mode — usually by holding its Bluetooth button until it flashes, though it varies by model; whatever you would do to pair it with the Godox app — then try again. A light already paired with the Godox app or another mesh has to be factory reset first.",
         "menu_options": {
           "join_start": "Try again",
           "setup_method": "Back to the setup choices"
@@ -157,6 +179,10 @@
       "not_connectable": "This light was only seen by a Bluetooth adapter that cannot make connections. It needs a connectable adapter or proxy in range.",
       "added_to_existing": "The light was added to your existing Godox mesh.",
       "no_existing_mesh": "No existing Godox mesh is set up yet. Provision this light to create one."
+    },
+    "progress": {
+      "provisioning": "Giving the light its network keys. Keep it in pairing mode and close the Godox app. This takes up to a minute; if the light does not answer, it stops and says so.",
+      "binding": "The light has joined the network. Binding its application key, so it responds to light commands; this takes a few seconds, at most a minute."
     }
   },
   "selector": {

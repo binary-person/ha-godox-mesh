@@ -186,6 +186,12 @@ CONF_MAC: Final = "mac"
 
 # Bluetooth Mesh service UUIDs, expanded from their 16-bit forms.
 MESH_PROVISIONING_SERVICE_UUID: Final = "00001827-0000-1000-8000-00805f9b34fb"
+# The longest one provisioning stage (giving the light the network key, then
+# binding the application key) may take before it is reported as failed. One
+# connection attempt is allowed 20 s (ble.CONNECT_TIMEOUT) and an exchange 10 s
+# per reply; a light that answers is done well within this, and one that is not
+# in pairing mode, or out of reach, fails here rather than after every attempt.
+PROVISION_STAGE_SECONDS: Final = 45
 MESH_PROXY_SERVICE_UUID: Final = "00001828-0000-1000-8000-00805f9b34fb"
 
 # Names the light is known to advertise. Used to sort likely Godox devices to

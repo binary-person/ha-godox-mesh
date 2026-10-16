@@ -83,7 +83,10 @@ switched off and how its state is read. Each path's first screen, and the one
 shown if it fails, has *Back to the setup choices* to pick another; a failure
 also offers *Try again*. If the light took the new network key but not its
 application key, the keys are kept while the dialog is open, so trying again
-only redoes the binding and needs no factory reset.
+only redoes the binding and needs no factory reset. Provisioning shows its
+progress, each stage (the network keys, then the application key) giving up
+after 45 s; a light Home Assistant hears advertising but not in pairing mode
+is reported as such at once.
 
 ### Provision this light
 

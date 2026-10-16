@@ -25,7 +25,7 @@ from homeassistant.data_entry_flow import FlowResultType
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from tests_ha.conftest import ADDRESS, MESH_STATE
+from tests_ha.conftest import ADDRESS, MESH_STATE, through_progress
 
 BLE_PATH = "custom_components.godox_mesh.bluetooth.async_ble_device_from_address"
 PROVISION_PATH = "custom_components.godox_mesh.mesh.GodoxMeshLink.async_provision_node"
@@ -125,8 +125,10 @@ async def test_join_adds_the_light_to_the_existing_entry(
         patch(PROVISION_PATH, AsyncMock(return_value=(NEW_DEVICE_KEY, 2))),
         patch(BLE_PATH, return_value=object()),
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "join_start"}
+        )
         )
         assert result["step_id"] == "join_model"
         result = await hass.config_entries.flow.async_configure(
@@ -164,8 +166,10 @@ async def test_join_reports_a_provisioning_failure(
         patch(PROVISION_PATH, AsyncMock(side_effect=RuntimeError("boom"))),
         patch(BLE_PATH, return_value=object()),
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "join_start"}
+        )
         )
 
     assert result["type"] is FlowResultType.MENU
@@ -196,8 +200,10 @@ async def test_with_two_meshes_the_mesh_is_asked_after_the_menu(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"setup_method": "join_existing"}
     )
-    result = await hass.config_entries.flow.async_configure(
+    result = await through_progress(
+        hass, await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "join_start"}
+    )
     )
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "join_start"
@@ -206,7 +212,35 @@ async def test_with_two_meshes_the_mesh_is_asked_after_the_menu(
         patch(PROVISION_PATH, AsyncMock(return_value=(NEW_DEVICE_KEY, 2))),
         patch(BLE_PATH, return_value=object()),
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"mesh": second.entry_id}
         )
+        )
     assert result["step_id"] == "join_model"
+
+
+async def test_join_tells_apart_a_light_not_in_pairing_mode(
+    hass: HomeAssistant, existing_mesh
+) -> None:
+    provision = AsyncMock()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "join_existing"}
+    )
+    with (
+        patch(
+            "custom_components.godox_mesh.config_flow.async_last_service_info",
+            return_value=_service_info(),  # 0x1828 only
+        ),
+        patch(PROVISION_PATH, provision),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "join_start"}
+        )
+
+    assert result["step_id"] == "join_not_pairing"
+    assert result["menu_options"] == ["join_start", "setup_method"]
+    provision.assert_not_awaited()

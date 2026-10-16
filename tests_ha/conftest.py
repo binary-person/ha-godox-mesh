@@ -272,3 +272,18 @@ def capture_sessions():
         patch("custom_components.godox_mesh.mesh.ConfigSession.run", fake_bind),
     ):
         yield seen
+
+
+async def through_progress(hass, result):
+    """Step a flow past its progress screens to the next screen that waits for the user."""
+    from homeassistant.data_entry_flow import FlowResultType
+
+    manager = (
+        hass.config_entries.options
+        if result.get("handler") not in (None, "godox_mesh")
+        else hass.config_entries.flow
+    )
+    while result["type"] in (FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE):
+        await hass.async_block_till_done()
+        result = await manager.async_configure(result["flow_id"])
+    return result

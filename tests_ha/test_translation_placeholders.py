@@ -62,12 +62,15 @@ def test_every_step_placeholder_is_supplied_by_the_flow() -> None:
                 continue
             # The step must exist, and each placeholder must be supplied in the
             # same call that shows it -- not merely appear somewhere in the file.
-            if f'step_id="{step_id}"' not in source:
+            # ``step_id=``, not ``next_step_id=``: a progress screen naming the
+            # step it leads to does not show it.
+            shown = re.search(rf'(?<!next_)step_id="{re.escape(step_id)}"', source)
+            if shown is None:
                 missing.append(f"{section}/{step_id}: no such step in config_flow.py")
                 continue
             # Look at the whole enclosing function, not just the call: some
             # steps build their placeholders into a local dict first.
-            start = source.index(f'step_id="{step_id}"')
+            start = shown.start()
             body_start = source.rfind("\n    async def ", 0, start)
             body_start = source.rfind("\n    def ", 0, start) if body_start < 0 else body_start
             body_end = source.find("\n    async def ", start)

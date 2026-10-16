@@ -28,7 +28,7 @@ from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from tests_ha.conftest import ADDRESS, MESH_STATE
+from tests_ha.conftest import ADDRESS, MESH_STATE, through_progress
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -429,8 +429,10 @@ async def test_provisioning_flow_binds_the_app_key_and_creates_an_entry(
             "custom_components.godox_mesh.config_flow.ConfigSession.run", fake_bind
         ),
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "provision_start"}
+        )
         )
 
     assert order == ["provision", "bind"]
@@ -463,8 +465,10 @@ async def test_provisioning_failure_is_reported_not_swallowed(
     with patch(
         "custom_components.godox_mesh.config_flow.ProvisioningSession.run", boom
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "provision_start"}
+        )
         )
 
     assert result["type"] is FlowResultType.MENU
@@ -848,14 +852,77 @@ async def test_a_failed_binding_is_retried_without_provisioning_again(
         patch("custom_components.godox_mesh.config_flow.ProvisioningSession.run", fake_provision),
         patch("custom_components.godox_mesh.config_flow.ConfigSession.run", bind_fails_once),
     ):
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "provision_start"}
+        )
         )
         assert result["step_id"] == "bind_failed"
         assert "setup_method" in result["menu_options"]
-        result = await hass.config_entries.flow.async_configure(
+        result = await through_progress(
+            hass, await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "provision_start"}
+        )
         )
 
     assert calls == ["provision", "bind", "bind"]
     assert result["step_id"] == "model"
+
+
+async def test_a_light_not_in_pairing_mode_is_told_apart_at_once(
+    hass: HomeAssistant,
+) -> None:
+    """Heard advertising only the proxy service: no connection is attempted."""
+    from unittest.mock import AsyncMock
+
+    run = AsyncMock()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "provision"}
+    )
+    with (
+        patch(
+            "custom_components.godox_mesh.config_flow.async_last_service_info",
+            return_value=_service_info(),  # 0x1828 only
+        ),
+        patch("custom_components.godox_mesh.config_flow.ProvisioningSession.run", run),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
+
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "not_pairing"
+    assert result["menu_options"] == ["provision_start", "setup_method"]
+    run.assert_not_awaited()
+
+
+async def test_a_light_that_never_answers_fails_within_the_cap(
+    hass: HomeAssistant,
+) -> None:
+    import asyncio
+
+    async def hangs(self):
+        await asyncio.Event().wait()
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info()
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "provision"}
+    )
+    with (
+        patch("custom_components.godox_mesh.config_flow.PROVISION_STAGE_SECONDS", 0.01),
+        patch("custom_components.godox_mesh.config_flow.ProvisioningSession.run", hangs),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "provision_start"}
+        )
+        assert result["type"] is FlowResultType.SHOW_PROGRESS
+        assert result["progress_action"] == "provisioning"
+        await asyncio.sleep(0.05)
+        result = await through_progress(hass, result)
+
+    assert result["step_id"] == "provision_failed"
