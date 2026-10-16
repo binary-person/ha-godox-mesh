@@ -110,7 +110,14 @@ def _model_name(
         name = capabilities_for_radio_id(radio_id).name
         if name:
             return name
-    return service_info.name or service_info.address
+    # Home Assistant reports an advert without a local name as its address.
+    if service_info.name and service_info.name != service_info.address:
+        return service_info.name
+    return service_info.address
+
+
+#: What a light is called when it advertised neither a model id nor a name.
+UNNAMED_LIGHT = "Godox light"
 
 
 def _display_name(
@@ -120,12 +127,14 @@ def _display_name(
 
     Two SL200III Bis would otherwise produce two identical discovery cards, so
     the last four hex digits of the address are appended -- enough to tell them
-    apart, and short enough to read. Omitted when the label already *is* the
-    address, which would just repeat it.
+    apart, and short enough to read. A device that advertised neither a model
+    id nor a name is labelled ``UNNAMED_LIGHT`` with the same suffix, rather
+    than by its bare address.
     """
     name = _model_name(service_info, radio_id)
     if name == service_info.address:
-        return name
+        # Neither a model id nor a name: still a light, not a MAC.
+        name = UNNAMED_LIGHT
     suffix = service_info.address.replace(":", "").replace("-", "")[-4:].upper()
     return f"{name} ({suffix})" if suffix else name
 
@@ -323,20 +332,34 @@ def _light_settings_fields(
         reading.update(
             _battery_fields(read_battery=read_battery, battery_interval=battery_interval)
         )
+    # No default on a section itself: the frontend takes a section's own
+    # default over its fields' defaults, so ``default={}`` rendered every field
+    # empty. A section left out of the input is filled in by
+    # _light_settings_from_input instead.
     fields: dict[Any, Any] = {
-        vol.Optional(SECTION_POWER, default={}): section(vol.Schema(switching), {"collapsed": False}),
-        vol.Optional(SECTION_READBACK, default={}): section(vol.Schema(reading), {"collapsed": False}),
+        vol.Optional(SECTION_POWER): section(vol.Schema(switching), {"collapsed": False}),
+        vol.Optional(SECTION_READBACK): section(vol.Schema(reading), {"collapsed": False}),
     }
     if use_xy is not None and caps.supports_xy:
-        fields[vol.Optional(SECTION_COLOUR, default={})] = section(
+        fields[vol.Optional(SECTION_COLOUR)] = section(
             vol.Schema({vol.Required(CONF_USE_XY, default=use_xy): bool}),
             {"collapsed": True},
         )
     return fields
 
 
-def _light_settings_from_input(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Flatten a settings form's sections into the node's stored keys."""
+def _light_settings_from_input(
+    fields: dict[Any, Any], user_input: dict[str, Any]
+) -> dict[str, Any]:
+    """Flatten a settings form's sections into the node's stored keys.
+
+    A section the input leaves out takes its fields' defaults from *fields*,
+    the schema the form was shown with.
+    """
+    user_input = dict(user_input)
+    for key, value in fields.items():
+        if isinstance(value, section) and str(key) not in user_input:
+            user_input[str(key)] = value.schema({})
     flat: dict[str, Any] = {}
     for key, value in user_input.items():
         if isinstance(value, dict):
@@ -559,8 +582,12 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(address, raise_on_progress=False)
             self._abort_if_unique_id_configured()
             self._address = address
-            self._title = _display_name(self._discovered[address])
-            self._discovery = self._discovered[address]
+            # The picked advert may be the packet without the model id, as on
+            # discovery, so wait for one that has it in the same way.
+            self._discovery = await self._async_advert_with_model(
+                self._discovered[address]
+            )
+            self._title = _display_name(self._discovery)
             self.context["title_placeholders"] = {
                 "name": self._title or INTEGRATION_TITLE
             }
@@ -880,25 +907,27 @@ class GodoxConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         radio_id = self._pending_radio_id
         caps = capabilities_for_radio_id(radio_id)
+        fields = _light_settings_fields(
+            caps,
+            readback=caps.readback_default,
+            poll_cct=caps.poll_cct_default,
+            poll_brightness=caps.poll_brightness_default,
+            poll_interval=DEFAULT_POLL_INTERVAL,
+        )
         if user_input is None:
-            if self._join_pending is not None and self._discovery is not None:
+            # Named from the model just picked, as the entry will be: the label
+            # fixed at discovery is the bare address when the advert carried
+            # neither a model id nor a name.
+            if self._discovery is not None:
                 name = _display_name(self._discovery, radio_id)
             else:
                 name = self._title or self._address or ""
             return self.async_show_form(
                 step_id="settings",
-                data_schema=vol.Schema(
-                    _light_settings_fields(
-                        caps,
-                        readback=caps.readback_default,
-                        poll_cct=caps.poll_cct_default,
-                        poll_brightness=caps.poll_brightness_default,
-                        poll_interval=DEFAULT_POLL_INTERVAL,
-                    )
-                ),
+                data_schema=vol.Schema(fields),
                 description_placeholders={"name": name, "note": _model_note(caps)},
             )
-        settings = _light_settings_from_input(user_input)
+        settings = _light_settings_from_input(fields, user_input)
         if self._join_pending is not None:
             return self._complete_join(radio_id, settings)
         assert self._state is not None
@@ -1126,75 +1155,74 @@ class GodoxOptionsFlow(OptionsFlow):
         radio_id = self._pending_radio_id
         caps = capabilities_for_radio_id(radio_id)
         provisioning = self._pending_provision is not None
+        if provisioning:
+            pending = self._pending_provision
+            assert pending is not None
+            name = pending["name_override"] or _display_name(
+                pending["service_info"], radio_id
+            )
+            readback = caps.readback_default
+            poll_cct = caps.poll_cct_default
+            poll_brightness = caps.poll_brightness_default
+            poll_interval = DEFAULT_POLL_INTERVAL
+            use_xy: bool | None = None
+            power_commands = False
+            power_on_first = False
+            read_battery = True
+            battery_interval = DEFAULT_BATTERY_INTERVAL
+        else:
+            node = self._model_node()
+            # From the stored options, not the runtime data: the entry may
+            # be retrying setup, with no runtime data, and still configurable.
+            current = next(
+                (
+                    n
+                    for n in nodes_from_entry(self.config_entry)
+                    if n.address == self._model_node_address
+                ),
+                None,
+            )
+            name = node[CONF_NAME]
+            readback = current.readback if current else caps.readback_default
+            poll_cct = current.poll_cct if current else caps.poll_cct_default
+            poll_brightness = (
+                current.poll_brightness
+                if current
+                else caps.poll_brightness_default
+            )
+            power_commands = current.power_commands if current else False
+            power_on_first = current.power_on_first if current else False
+            read_battery = current.read_battery if current else True
+            battery_interval = (
+                current.battery_interval if current else DEFAULT_BATTERY_INTERVAL
+            )
+            poll_interval = (
+                current.poll_interval if current else DEFAULT_POLL_INTERVAL
+            )
+            use_xy = (
+                (current.use_xy if current else False)
+                if caps.supports_xy
+                else None
+            )
+        fields = _light_settings_fields(
+            caps,
+            readback=readback,
+            poll_cct=poll_cct,
+            poll_brightness=poll_brightness,
+            poll_interval=poll_interval,
+            use_xy=use_xy,
+            power_commands=power_commands,
+            power_on_first=power_on_first,
+            read_battery=read_battery,
+            battery_interval=battery_interval,
+        )
         if user_input is None:
-            if provisioning:
-                pending = self._pending_provision
-                assert pending is not None
-                name = pending["name_override"] or _display_name(
-                    pending["service_info"], radio_id
-                )
-                readback = caps.readback_default
-                poll_cct = caps.poll_cct_default
-                poll_brightness = caps.poll_brightness_default
-                poll_interval = DEFAULT_POLL_INTERVAL
-                use_xy: bool | None = None
-                power_commands = False
-                power_on_first = False
-                read_battery = True
-                battery_interval = DEFAULT_BATTERY_INTERVAL
-            else:
-                node = self._model_node()
-                # From the stored options, not the runtime data: the entry may
-                # be retrying setup, with no runtime data, and still configurable.
-                current = next(
-                    (
-                        n
-                        for n in nodes_from_entry(self.config_entry)
-                        if n.address == self._model_node_address
-                    ),
-                    None,
-                )
-                name = node[CONF_NAME]
-                readback = current.readback if current else caps.readback_default
-                poll_cct = current.poll_cct if current else caps.poll_cct_default
-                poll_brightness = (
-                    current.poll_brightness
-                    if current
-                    else caps.poll_brightness_default
-                )
-                power_commands = current.power_commands if current else False
-                power_on_first = current.power_on_first if current else False
-                read_battery = current.read_battery if current else True
-                battery_interval = (
-                    current.battery_interval if current else DEFAULT_BATTERY_INTERVAL
-                )
-                poll_interval = (
-                    current.poll_interval if current else DEFAULT_POLL_INTERVAL
-                )
-                use_xy = (
-                    (current.use_xy if current else False)
-                    if caps.supports_xy
-                    else None
-                )
             return self.async_show_form(
                 step_id="node_settings",
-                data_schema=vol.Schema(
-                    _light_settings_fields(
-                        caps,
-                        readback=readback,
-                        poll_cct=poll_cct,
-                        poll_brightness=poll_brightness,
-                        poll_interval=poll_interval,
-                        use_xy=use_xy,
-                        power_commands=power_commands,
-                        power_on_first=power_on_first,
-                        read_battery=read_battery,
-                        battery_interval=battery_interval,
-                    )
-                ),
+                data_schema=vol.Schema(fields),
                 description_placeholders={"name": name, "note": _model_note(caps)},
             )
-        settings = _light_settings_from_input(user_input)
+        settings = _light_settings_from_input(fields, user_input)
         if provisioning:
             return self._complete_provision(radio_id, settings)
         return self._complete_set_model(radio_id, settings)

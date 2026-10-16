@@ -294,6 +294,7 @@ async def test_the_settings_form_is_in_sections(hass: HomeAssistant) -> None:
     )
     assert [getattr(k, "schema", k) for k in fields] == ["switching", "reading"]
     assert _light_settings_from_input(
+        fields,
         {"switching": {CONF_POWER_COMMANDS: "power", CONF_POWER_ON_FIRST: False},
          "reading": {CONF_READBACK: True, "poll_interval": 20}}
     ) == {CONF_POWER_COMMANDS: True, CONF_POWER_ON_FIRST: False, CONF_READBACK: True,

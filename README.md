@@ -200,7 +200,10 @@ restarts.
 
 **Controls follow the model.** At pairing, the config flow asks which model the
 light is (a searchable list, pre-selected when the light advertises its model)
-and gives it the right controls from there: the
+and gives it the right controls from there, and its name: the model's, with the
+last four digits of its address (*SL200IIIBi (FB7E)*). The flow waits up to 15 s
+for an advertisement that carries the model; a light that advertises neither a
+model nor a name is called *Godox light (FB7E)* until one is picked. Controls: the
 correct colour-temperature range — 2800–6500 K, 1800–10000 K, and so on — or, for
 a fixed-daylight light, brightness only with no colour slider. This comes from a
 per-model capability table, so a new Godox mesh light is a new table row, not new

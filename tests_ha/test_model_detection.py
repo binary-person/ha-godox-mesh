@@ -122,8 +122,10 @@ def test_an_unknown_model_falls_back_to_the_advertised_name() -> None:
     from custom_components.godox_mesh.config_flow import _display_name
 
     assert _display_name(_FakeServiceInfo({})) == "GD_LED (EEFF)"
-    # With nothing else to go on the label is the address; do not repeat it.
-    assert _display_name(_FakeServiceInfo({}, name="")) == "AA:BB:CC:DD:EE:FF"
+    # With nothing else to go on it is still named as a light, not by its MAC;
+    # Home Assistant reports a nameless advert's name as its address.
+    assert _display_name(_FakeServiceInfo({}, name="")) == "Godox light (EEFF)"
+    assert _display_name(_FakeServiceInfo({}, name="AA:BB:CC:DD:EE:FF")) == "Godox light (EEFF)"
 
 
 class _FakeServiceInfo:

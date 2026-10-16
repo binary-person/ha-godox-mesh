@@ -5,7 +5,7 @@
 # integration's.
 [project]
 name = "godox-mesh-bt"
-version = "0.3.0"
+version = "0.3.1"
 description = "Python BLE library and CLI for Godox Bluetooth Mesh LED lights"
 requires-python = ">=3.10"
 classifiers = ["Private :: Do Not Upload"]

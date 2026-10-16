@@ -670,3 +670,88 @@ async def test_setup_uses_the_models_verified_defaults(hass: HomeAssistant) -> N
     assert node[CONF_RADIO_ID] == "003F"
     assert node[CONF_READBACK] is True
     assert node[CONF_POLL_CCT] is False
+
+
+async def _settings_form(hass: HomeAssistant, **service_info):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_BLUETOOTH}, data=_service_info(**service_info)
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"setup_method": "mesh_state"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_MESH_STATE_JSON: json.dumps(MESH_STATE)}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_RADIO_ID: "003F"}
+    )
+    assert result["step_id"] == "settings"
+    return result
+
+
+async def test_the_settings_sections_reach_the_frontend_with_their_defaults(
+    hass: HomeAssistant,
+) -> None:
+    """The frontend takes a section's own default over its fields' defaults.
+
+    A section declared with ``default={}`` therefore rendered empty, and its
+    required fields had to be filled in by hand.
+    """
+    import voluptuous as vol
+    from homeassistant.data_entry_flow import section
+
+    result = await _settings_form(hass)
+    sections = {
+        key: value
+        for key, value in result["data_schema"].schema.items()
+        if isinstance(value, section)
+    }
+    assert sections
+    for key, value in sections.items():
+        assert key.default is vol.UNDEFINED, str(key)
+        assert all(
+            inner.default is not vol.UNDEFINED for inner in value.schema.schema
+        ), str(key)
+
+
+async def test_a_settings_section_left_out_takes_the_models_defaults(
+    hass: HomeAssistant,
+) -> None:
+    """SL200III Bi: readback on, colour temperature not polled, by default."""
+    result = await _settings_form(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    (node,) = result["options"][CONF_NODES]
+    assert (node[CONF_READBACK], node[CONF_POLL_CCT]) == (True, False)
+
+
+async def test_the_settings_step_names_the_light_by_the_picked_model(
+    hass: HomeAssistant,
+) -> None:
+    """An advert with neither model id nor name once left the bare MAC here."""
+    result = await _settings_form(hass, name="")
+    assert result["description_placeholders"]["name"] == "SL200IIIBi (EEFF)"
+
+
+async def test_a_light_picked_by_hand_waits_for_its_model_too(hass: HomeAssistant) -> None:
+    """As on discovery: the picked advert may be the packet without the model id."""
+    from unittest.mock import AsyncMock
+
+    model_advert = _service_info(
+        manufacturer_data={0x0211: bytes(4) + b"\x3f\x00" + bytes(2)}
+    )
+    with (
+        patch(SERVICE_INFO_PATH, return_value=[_service_info(name="")]),
+        patch(
+            "custom_components.godox_mesh.config_flow.async_process_advertisements",
+            AsyncMock(return_value=model_advert),
+        ),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ADDRESS: ADDRESS}
+        )
+
+    assert result["step_id"] == "setup_method"
+    assert result["description_placeholders"]["name"] == "SL200IIIBi (EEFF)"
